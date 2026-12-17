@@ -1,0 +1,7 @@
+{
+  "error": true,
+  "url": "https://www.bmkg.go.id/publik/cuaca/14.71.01.1001",
+  "statusCode": 404,
+  "statusMessage": "Not found.",
+  "message": "Not found."
+}
