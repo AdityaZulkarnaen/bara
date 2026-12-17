@@ -1,0 +1,42 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  lint-and-test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgis/postgis:16-3.5
+        env:
+          POSTGRES_DB: bara
+          POSTGRES_USER: bara
+          POSTGRES_PASSWORD: ci-only-password
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U bara -d bara"
+          --health-interval 5s --health-timeout 5s --health-retries 20
+    env:
+      POSTGRES_HOST: localhost
+      POSTGRES_PORT: "5432"
+      POSTGRES_DB: bara
+      POSTGRES_USER: bara
+      POSTGRES_PASSWORD: ci-only-password
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+      - run: uv sync --locked
+      - name: Lint
+        run: make lint
+      - name: Init database (same SQL as docker compose)
+        run: |
+          for f in docker/postgres/init/*.sql; do
+            PGPASSWORD=$POSTGRES_PASSWORD psql -h localhost -U bara -d bara -v ON_ERROR_STOP=1 -f "$f"
+          done
+      - name: Tests
+        run: make test
