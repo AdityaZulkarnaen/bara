@@ -12,10 +12,10 @@ writing (December 2026).
 |---|---|
 | What | Satellite fire/hotspot detections (points) from VIIRS and MODIS |
 | Endpoint | `https://firms.modaps.eosdis.nasa.gov/api/area/csv/{MAP_KEY}/{SOURCE}/{west,south,east,north}/{DAY_RANGE}[/{YYYY-MM-DD}]` |
-| Auth | Free `MAP_KEY` (needs a NASA Earthdata login) |
+| Auth | Free `MAP_KEY`, requested with an **email address only** at `https://firms.modaps.eosdis.nasa.gov/api/map_key/` ("Get MAP_KEY"); the key arrives by email. No Earthdata login needed. One key per email; resend/delete via the `/download` login |
 | Format | CSV |
 | Day range | 1–10 days per request |
-| Rate limit | Per-`MAP_KEY` transaction quota; check with the `map_key` status endpoint. **verify** the exact number and design the rate limiter to be configurable |
+| Rate limit | **5,000 transactions per 10-minute interval** per key (checked 2026-12-17). Large requests (e.g. 7 days) count as several transactions. Status: `GET /mapserver/mapkey_status/?MAP_KEY={key}` → JSON `transaction_limit`, `current_transactions`, `transaction_interval` |
 | Other endpoints | `/api/data_availability/` (which dates exist per source), `/api/missing_data/` (dates with missing satellite data), `/api/countries`, `/api/country/...` |
 | Licence | NASA open data policy; credit "NASA FIRMS" |
 
@@ -45,6 +45,16 @@ satellite, instrument, confidence, version, bright_t31, frp, daynight`
 - NRT data is later replaced by SP data. Positions and values can change slightly and some
   detections disappear. This is the core "revised data" problem of the project (Phase 2).
 - An empty result is a valid CSV with only a header. Do not treat it as an error; do record it.
+
+**Observed on 2026-12-17** (fixtures in `tests/fixtures/firms/`, acq_date 2026-12-16)
+- Content type is `text/plain;charset=UTF-8`, not `text/csv` — do not reject on content type.
+- `version` carries the product: `2.0NRT` (VIIRS), `6.1NRT` (MODIS).
+- `satellite` codes: `N20`, `N21` (VIIRS), `Aqua`, `Terra` (MODIS). `acq_time` unpadded (`453`).
+- Row counts for Indonesia's box, one day: NOAA-20 263, NOAA-21 305, MODIS 40, S-NPP 0.
+- **`VIIRS_SNPP_NRT` has no data after 2026-11-02** (`/api/data_availability/csv/{key}/ALL`
+  reports max_date 2026-11-02; every other NRT source runs to today). Keep polling it — the
+  header-only reply costs one transaction — but freshness checks must judge NRT freshness on
+  NOAA-20/NOAA-21, not S-NPP. Re-check availability before Phase 2 backfill.
 
 ---
 

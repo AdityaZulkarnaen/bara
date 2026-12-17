@@ -30,5 +30,7 @@ Weekly notes: what got done, what broke, what I learned. Interview gold — keep
   - geoBoundaries is not CC BY 4.0: ADM1 is ODbL (OSM), ADM2 is CC BY 3.0 IGO, and both pre-date
     the 2022 Papua split → ADR 0006.
 - Decision made: ADR 0006 (geoBoundaries gbOpen).
-- Blocked: FIRMS `MAP_KEY` needs the owner's Earthdata login.
-- Next: request MAP_KEY; Phase 1.1 — shared HTTP client, bronze writer, `load_log`.
+- MAP_KEY obtained. It only needs an email — the docs wrongly said Earthdata login. Limit is
+  5,000 transactions / 10 min.
+- Surprise: `VIIRS_SNPP_NRT` has no data after 2026-11-02; NOAA-20/21 and MODIS are live.
+- Next: Phase 1.1 — shared HTTP client, bronze writer, `load_log`.

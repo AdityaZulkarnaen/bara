@@ -1,6 +1,6 @@
 # 🔥 Bara — fire early-warning data platform for Indonesia
 
-> Status: **Phase 0 — Setup (done except the FIRMS `MAP_KEY`)**, Phase 1 next.
+> Status: **Phase 0 — Setup done**; Phase 1 — Foundation in progress.
 > See [docs/PLAN.md](docs/PLAN.md).
 
 Bara collects satellite fire detections (NASA FIRMS) and weather forecasts (BMKG) every day,

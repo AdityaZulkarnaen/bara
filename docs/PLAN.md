@@ -18,8 +18,7 @@ Status legend: `[ ]` todo · `[~]` in progress · `[x]` done
 ## Phase 0 — Setup (2–3 days)
 
 - [x] Create the GitHub repo (public), add these docs, MIT licence, `.gitignore`.
-- [ ] Request a free NASA FIRMS `MAP_KEY` (needs an Earthdata login). Store in `.env`.
-      _Manual step — needs the owner's Earthdata account._
+- [x] Request a free NASA FIRMS `MAP_KEY` (email only — no Earthdata login). Store in `.env`.
 - [x] Check the BMKG forecast endpoint by hand for 3 villages (adm4 codes) and save the
       responses as fixtures.
 - [x] Download admin boundaries (provinces, regencies) — see `DATA_SOURCES.md` for licence.
