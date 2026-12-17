@@ -1,0 +1,58 @@
+version: 2
+
+models:
+  - name: int_firms__detection_versions
+    description: >
+      Detection history — one row per (detection_key, product). first_seen_at is the first
+      fetch that contained it (its publication time for point-in-time features); is_current
+      marks the version that wins (SP over NRT).
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [detection_key, product]
+      - dbt_utils.expression_is_true:
+          arguments:
+            expression: "first_seen_at <= last_seen_at and acquired_at <= first_seen_at"
+    columns:
+      - name: is_current
+        data_tests: [not_null]
+      - name: frp_mw
+        data_tests:
+          - dbt_utils.accepted_range:
+              arguments: {min_value: 0}
+      - name: first_file_sha256
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: source('ops', 'load_log')
+                field: file_sha256
+
+  - name: int_firms__detections_dedup
+    description: Current version of every detection — one row per detection_key.
+    columns:
+      - name: detection_key
+        data_tests: [unique, not_null]
+
+  - name: int_bmkg__forecast_versions
+    description: >
+      One row per village x valid hour x forecast run (issued_at). Every run is kept — BMKG
+      keeps no history, this table is it.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [adm4_code, valid_at, issued_at]
+      - dbt_utils.expression_is_true:
+          arguments:
+            expression: "issued_at <= first_seen_at"
+    columns:
+      - name: lead_time_hours
+        data_tests:
+          - dbt_utils.accepted_range:
+              arguments: {min_value: -6, max_value: 120}
+
+  - name: int_ref__regencies
+    description: geoBoundaries ADM2 minus water bodies, full geometry for spatial joins.
+    columns:
+      - name: regency_id
+        data_tests: [unique, not_null]

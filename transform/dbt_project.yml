@@ -24,3 +24,18 @@ models:
 seeds:
   bara:
     +schema: ref
+    seed_villages:
+      +column_types:
+        adm4_code: text
+        village: text
+        district: text
+        regency_code: text
+        regency: text
+        province_code: text
+        province: text
+        latitude: double precision
+        longitude: double precision
+
+vars:
+  # geoBoundaries ADM2 units that are lakes, not regencies (DATA_SOURCES.md)
+  boundary_water_units: ["Danau", "Danau Toba"]
