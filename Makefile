@@ -2,7 +2,7 @@
 # On Windows: run from Git Bash with make installed (e.g. `winget install ezwinports.make`),
 # or run the commands under each target by hand.
 
-.PHONY: help setup up down ps logs psql migrate test test-unit lint fmt boundaries
+.PHONY: help setup up down ps logs psql migrate ingest-firms test test-unit lint fmt boundaries
 
 help:  ## List targets
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-14s %s\n", $$1, $$2}'
@@ -29,6 +29,10 @@ psql:  ## Open psql inside the container
 
 migrate:  ## Create/upgrade the ops tables (load_log, quarantine)
 	uv run python -m bara.db.connection
+
+DAYS ?= 1
+ingest-firms:  ## FIRMS into bronze + load_log. DATE=YYYY-MM-DD (first day, default today) DAYS=1..5
+	uv run python -m bara.ingest.firms --days $(DAYS) $(if $(DATE),--date $(DATE))
 
 test:  ## Unit + integration tests (needs `make up`)
 	uv run pytest
