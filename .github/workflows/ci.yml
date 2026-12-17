@@ -40,3 +40,7 @@ jobs:
           done
       - name: Tests
         run: make test
+      - name: dbt (sources, tests)
+        run: |
+          make dbt-deps
+          make dbt-build

@@ -2,7 +2,15 @@
 # On Windows: run from Git Bash with make installed (e.g. `winget install ezwinports.make`),
 # or run the commands under each target by hand.
 
-.PHONY: help setup up down ps logs psql migrate ingest-firms ingest-bmkg load-boundaries test test-unit lint fmt boundaries
+# Export .env to every command (dbt reads credentials from the environment).
+# Keep `$` out of .env values: make would expand them.
+-include .env
+export
+
+DBT := cd transform && uv run dbt
+DBT_FLAGS := --profiles-dir .
+
+.PHONY: help setup up down ps logs psql migrate ingest-firms ingest-bmkg load-boundaries load-raw dbt-deps dbt-build dbt-test dbt-freshness test test-unit lint fmt boundaries
 
 help:  ## List targets
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-14s %s\n", $$1, $$2}'
@@ -39,6 +47,21 @@ ingest-bmkg:  ## BMKG forecasts for every village in transform/seeds/seed_villag
 
 load-boundaries:  ## Provinces + regencies into PostGIS (run `make boundaries` first; ~6 min once)
 	uv run python -m bara.ingest.boundaries
+
+load-raw:  ## Validate fetched bronze files against contracts; load raw.* or quarantine
+	uv run python -m bara.ingest.raw_loader --source all
+
+dbt-deps:  ## Install dbt packages
+	$(DBT) deps $(DBT_FLAGS)
+
+dbt-build:  ## dbt run + test. SELECT="+model" to narrow
+	$(DBT) build $(DBT_FLAGS) $(if $(SELECT),--select $(SELECT))
+
+dbt-test:  ## dbt tests only
+	$(DBT) test $(DBT_FLAGS)
+
+dbt-freshness:  ## Source freshness (FIRMS warn 6 h / error 24 h, BMKG warn 14 h / error 24 h)
+	$(DBT) source freshness $(DBT_FLAGS)
 
 test:  ## Unit + integration tests (needs `make up`)
 	uv run pytest

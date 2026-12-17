@@ -7,3 +7,5 @@ transform/target/
 transform/logs/
 .dagster/
 *.duckdb
+transform/dbt_packages/
+transform/.user.yml

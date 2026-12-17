@@ -1,0 +1,13 @@
+# Credentials come from the environment (.env is exported by the Makefile). No secrets here.
+bara:
+  target: dev
+  outputs:
+    dev:
+      type: postgres
+      host: "{{ env_var('POSTGRES_HOST', 'localhost') }}"
+      port: "{{ env_var('POSTGRES_PORT', '5432') | int }}"
+      dbname: "{{ env_var('POSTGRES_DB', 'bara') }}"
+      user: "{{ env_var('POSTGRES_USER', 'bara') }}"
+      password: "{{ env_var('POSTGRES_PASSWORD') }}"
+      schema: dbt
+      threads: 4

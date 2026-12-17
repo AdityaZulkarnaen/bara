@@ -1,0 +1,113 @@
+version: 2
+
+sources:
+  - name: raw
+    description: >
+      Contract-passing records loaded by `bara.ingest.raw_loader` (ADR 0008). One row per
+      record per bronze file; typed, otherwise as the source sent it.
+    schema: raw
+    tables:
+      - name: firms_detections
+        description: NASA FIRMS NRT detections, one row per CSV row per bronze file.
+        config:
+          loaded_at_field: fetched_at
+          freshness:  # no new FIRMS content loaded → pipeline or source stalled (3-hourly runs)
+            warn_after: {count: 6, period: hour}
+            error_after: {count: 24, period: hour}
+        data_tests:
+          - dbt_utils.unique_combination_of_columns:
+              arguments:
+                combination_of_columns: [file_sha256, row_number]
+        columns:
+          - name: file_sha256
+            data_tests:
+              - not_null
+              - relationships:
+                  arguments:
+                    to: source('ops', 'load_log')
+                    field: file_sha256
+          - name: row_number
+            data_tests: [not_null]
+          - name: source_product
+            data_tests:
+              - accepted_values:
+                  arguments:
+                    values: [VIIRS_SNPP_NRT, VIIRS_NOAA20_NRT, VIIRS_NOAA21_NRT, MODIS_NRT]
+          - name: latitude
+            data_tests:
+              - dbt_utils.accepted_range:
+                  arguments: {min_value: -11.5, max_value: 6.5}
+          - name: longitude
+            data_tests:
+              - dbt_utils.accepted_range:
+                  arguments: {min_value: 94.5, max_value: 141.5}
+          - name: frp
+            data_tests:
+              - dbt_utils.accepted_range:
+                  arguments: {min_value: 0}
+          - name: daynight
+            data_tests:
+              - accepted_values:
+                  arguments:
+                    values: [D, N]
+          - name: instrument
+            data_tests:
+              - accepted_values:
+                  arguments:
+                    values: [VIIRS, MODIS]
+
+      - name: bmkg_forecasts
+        description: BMKG 3-hourly village forecasts, one row per entry per bronze file.
+        config:
+          loaded_at_field: issued_at
+          freshness:  # BMKG issues twice a day (00 and 12 UTC)
+            warn_after: {count: 14, period: hour}
+            error_after: {count: 24, period: hour}
+        data_tests:
+          - dbt_utils.unique_combination_of_columns:
+              arguments:
+                combination_of_columns: [file_sha256, row_number]
+        columns:
+          - name: file_sha256
+            data_tests:
+              - not_null
+              - relationships:
+                  arguments:
+                    to: source('ops', 'load_log')
+                    field: file_sha256
+          - name: adm4_code
+            data_tests: [not_null]
+          - name: valid_at
+            data_tests: [not_null]
+          - name: issued_at
+            data_tests: [not_null]
+          - name: hu
+            data_tests:
+              - dbt_utils.accepted_range:
+                  arguments: {min_value: 0, max_value: 100}
+          - name: t
+            data_tests:
+              - dbt_utils.accepted_range:
+                  arguments: {min_value: -5, max_value: 45}
+          - name: wd
+            data_tests:
+              - accepted_values:
+                  arguments:
+                    values: [N, NNE, NE, ENE, E, ESE, SE, SSE, S, SSW, SW, WSW, W, WNW, NW, NNW]
+
+  - name: ops
+    description: Operational tables written by the Python ingesters.
+    schema: ops
+    tables:
+      - name: load_log
+        description: One row per distinct bronze file content (ADR 0007).
+        columns:
+          - name: file_sha256
+            data_tests: [unique, not_null]
+          - name: status
+            data_tests:
+              - accepted_values:
+                  arguments:
+                    values: [fetched, loaded, quarantined, failed]
+      - name: quarantine
+        description: Records and files rejected by a contract.
