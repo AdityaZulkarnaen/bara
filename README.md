@@ -45,7 +45,7 @@ Details: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
 Needs [uv](https://docs.astral.sh/uv/), Docker and GNU make (on Windows, use Git Bash with
 `make` installed, or run the commands inside each `Makefile` target by hand).
 
-What works today (Phase 0, Phase 1.1 ingestion, 1.2 contracts):
+What works today (Phase 0, Phase 1.1 ingestion, 1.2 contracts, 1.3 dbt models):
 
 ```bash
 make setup     # uv sync, pre-commit hooks, .env from .env.example
@@ -58,7 +58,7 @@ make load-boundaries            # provinces + regencies into PostGIS (once, ~6 m
 make ingest-firms DAYS=2        # FIRMS NRT → data/bronze + ops.load_log
 make ingest-bmkg                # BMKG forecasts for 50 villages → data/bronze + ops.load_log
 make load-raw                   # contracts → raw.* or ops.quarantine
-make dbt-deps && make dbt-build # dbt sources + tests
+make dbt-deps && make dbt-build # dbt seeds, models (silver, gold) + 75 tests
 make dbt-freshness              # FIRMS / BMKG source freshness
 ```
 
@@ -91,7 +91,7 @@ Each decision has an ADR in [docs/adr/](docs/adr/).
 | Days of continuous scheduled runs | – |
 | FIRMS detections stored | – |
 | BMKG forecast versions stored | – |
-| dbt tests | – |
+| dbt tests | 75 |
 
 ## Docs
 

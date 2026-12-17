@@ -61,3 +61,15 @@ Weekly notes: what got done, what broke, what I learned. Interview gold — keep
   few times a day — so it measures our loading instead (`fetched_at`).
 - Metrics: 75 pytest tests, 22 dbt tests.
 - Next: Phase 1.3 — staging, intermediate and mart models.
+
+### Week 1, day 1 (cont.) — Phase 1.3 dbt models
+- Done: staging, detection history (`int_firms__detection_versions`, SP-over-NRT `is_current`),
+  forecast run history, dims, `fct_hotspot_daily_regency` (dense over fetched dates),
+  `fct_forecast_latest`. 75 dbt tests incl. lineage and reconciliation tests.
+- CI now runs the pipeline end to end on committed fixtures + simplified geoBoundaries, then
+  `dbt build` — the same 87 nodes as locally.
+- Real numbers (2 FIRMS days): 1,463 detections, 1,339 inside Indonesian regencies; top was
+  Merauke (Papua) with 300 on 2026-12-15 — Sumatra is in its wet season.
+- Surprise: one BMKG village coordinate sits 3.6 km offshore of the BPS coastline → nearest-
+  regency fallback within 10 km, flagged in `dim_village.regency_match`.
+- Next: Phase 1.4 — Dagster assets, schedules, failure alert.

@@ -52,13 +52,13 @@ Goal: one complete, boring, reliable batch pipeline. This is the CV-ready milest
 - [x] dbt sources with freshness checks (FIRMS warn > 6 h, error > 24 h; BMKG warn > 14 h).
 
 ### 1.3 Modelling (dbt on Postgres)
-- [ ] `stg_firms__detections`, `stg_bmkg__forecasts` (typed, renamed, UTC).
-- [ ] `int_firms__detections_dedup` — one row per detection key, latest version wins for
+- [x] `stg_firms__detections`, `stg_bmkg__forecasts` (typed, renamed, UTC).
+- [x] `int_firms__detections_dedup` — one row per detection key, latest version wins for
       "current" views, all versions kept in the history table.
-- [ ] `int_bmkg__forecast_versions` — one row per (village, valid_at, issued_at).
-- [ ] `fct_hotspot_daily_regency` — hotspot counts and FRP per regency per day.
-- [ ] `fct_forecast_latest` — latest forecast per village per valid hour.
-- [ ] ≥ 30 dbt tests total, all passing.
+- [x] `int_bmkg__forecast_versions` — one row per (village, valid_at, issued_at).
+- [x] `fct_hotspot_daily_regency` — hotspot counts and FRP per regency per day.
+- [x] `fct_forecast_latest` — latest forecast per village per valid hour.
+- [x] ≥ 30 dbt tests total, all passing. (75)
 
 ### 1.4 Orchestration
 - [ ] Dagster assets for each ingester and the dbt project (`dagster-dbt`).

@@ -43,6 +43,30 @@ These are dbt **sources**.
 | `raw.firms_detections` | CSV row × bronze file | (`file_sha256`, `row_number`) | Source column names; VIIRS `bright_ti4/ti5` and MODIS `brightness/bright_t31` both kept (nullable); `acq_time` original string; `confidence` as sent; `source_product`, `fetched_at` from `load_log` |
 | `raw.bmkg_forecasts` | forecast entry × bronze file | (`file_sha256`, `row_number`) | `valid_at`, `issued_at` = UTC `timestamptz`; `local_datetime` original string; `adm4_code` = requested code |
 
+## dbt models (built, Phase 1.3)
+
+| Model | Schema | Materialization | Grain |
+|---|---|---|---|
+| `stg_firms__detections` | silver | view | raw row; typed, UTC `acquired_at`, `detection_key`, normalised `confidence` |
+| `stg_bmkg__forecasts` | silver | view | raw row; renamed |
+| `int_firms__detection_versions` | silver | table | (`detection_key`, `product`) — the detection history (`silver.firms_detections` below) |
+| `int_firms__detections_dedup` | silver | view | `detection_key`, current version only |
+| `int_bmkg__forecast_versions` | silver | table | (`adm4_code`, `valid_at`, `issued_at`) — `silver.bmkg_forecasts` below |
+| `int_ref__regencies` | silver | view | regency, water bodies removed, full geometry |
+| `dim_province`, `dim_regency`, `dim_village` | gold | table | as below; simplified geometry for maps |
+| `fct_hotspot_daily_regency` | gold | table | regency × UTC date |
+| `fct_forecast_latest` | gold | view | village × valid hour |
+
+Rules worth knowing:
+- `fct_hotspot_daily_regency` is **dense over fetched dates**: every regency gets a row for every
+  UTC date with a loaded FIRMS file (0 = fetched, no hotspot); a missing date = not fetched.
+  Dates are UTC (a WIB evening fire can land on the next UTC date — documented, not converted).
+- Detections outside every regency polygon (sea, neighbouring countries in the bbox) are not
+  counted: 124 of the first 1,463. A singular test reconciles the fact total with located
+  detections.
+- `dim_village.regency_match`: `within`, or `nearest` (≤ 10 km) when BMKG's coordinate sits
+  just offshore of the BPS coastline — 1 of 50 (Kendawangan Kiri, 3.6 km).
+
 ## Silver
 
 ### `silver.firms_detections`

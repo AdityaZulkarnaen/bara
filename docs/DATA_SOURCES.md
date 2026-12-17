@@ -40,8 +40,10 @@ satellite, instrument, confidence, version, bright_t31, frp, daynight`
 - `acq_time` is `HHMM` in UTC, often without a leading zero (`515` = 05:15). Parse carefully.
 - `confidence` is `l/n/h` for VIIRS but `0–100` for MODIS. Normalise to a common enum in
   staging, keep the original.
-- No stable ID column. Build `detection_key = hash(source, satellite, acq_date, acq_time,
-  round(lat, 5), round(lon, 5))`. Document collisions if any are found.
+- No stable ID column. Build `detection_key = md5(instrument, satellite, acq_date, acq_time
+  padded, round(lat, 5), round(lon, 5))` — instrument, not product, so an unmoved NRT detection
+  and its SP replacement share a key. Collisions within one file are a dbt `warn` test
+  (`stg_firms__detections`); none in the first 1,463 rows.
 - NRT data is later replaced by SP data. Positions and values can change slightly and some
   detections disappear. This is the core "revised data" problem of the project (Phase 2).
 - An empty result is a valid CSV with only a header. Do not treat it as an error; do record it.
