@@ -35,16 +35,16 @@ Status legend: `[ ]` todo · `[~]` in progress · `[x]` done
 Goal: one complete, boring, reliable batch pipeline. This is the CV-ready milestone.
 
 ### 1.1 Ingestion
-- [ ] Shared HTTP client: timeouts, retries (exponential backoff + jitter), rate limiter,
+- [x] Shared HTTP client: timeouts, retries (exponential backoff + jitter), rate limiter,
       `MAP_KEY` redaction in logged URLs.
-- [ ] Bronze writer: saves raw bytes to `data/bronze/{source}/{yyyy}/{mm}/{dd}/{run_id}.{ext}`
+- [x] Bronze writer: saves raw bytes to `data/bronze/{source}/{yyyy}/{mm}/{dd}/{run_id}/{part}.{ext}`
       with a sidecar `.meta.json` (source, url, fetched_at, sha256, http status, row count).
-- [ ] `load_log` table: one row per bronze file; a file with the same sha256 is never loaded twice.
-- [ ] FIRMS ingester: VIIRS_SNPP_NRT, VIIRS_NOAA20_NRT, VIIRS_NOAA21_NRT and MODIS_NRT over
+- [x] `load_log` table: one row per bronze file; a file with the same sha256 is never loaded twice.
+- [x] FIRMS ingester: VIIRS_SNPP_NRT, VIIRS_NOAA20_NRT, VIIRS_NOAA21_NRT and MODIS_NRT over
       Indonesia's bounding box, `day_range` 1–5, chunked by day.
-- [ ] BMKG ingester: 3-day forecast for a configured list of villages (start with ~50 in
+- [x] BMKG ingester: 3-day forecast for a configured list of villages (start with ~50 in
       Riau, Jambi, South Sumatra, West/Central Kalimantan). Respect 60 req/min.
-- [ ] Boundaries loader: provinces + regencies into PostGIS once (reference data).
+- [x] Boundaries loader: provinces + regencies into PostGIS once (reference data).
 
 ### 1.2 Contracts and quality
 - [ ] Pydantic/pandera contract per source (see `DATA_CONTRACTS.md`); failures are written to

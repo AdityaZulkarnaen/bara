@@ -34,3 +34,20 @@ Weekly notes: what got done, what broke, what I learned. Interview gold — keep
   5,000 transactions / 10 min.
 - Surprise: `VIIRS_SNPP_NRT` has no data after 2026-11-02; NOAA-20/21 and MODIS are live.
 - Next: Phase 1.1 — shared HTTP client, bronze writer, `load_log`.
+
+### Week 1, day 1 (2026-12-17) — Phase 1.1 ingestion
+- Done: shared HTTP client (timeouts, retries with full jitter, Retry-After, rate limiter, key
+  redaction), immutable bronze writer with sidecars (ADR 0007), `ops` migrations + `load_log`
+  sha256 gate, FIRMS ingester (4 products × day), BMKG ingester + 50-village seed in 10
+  peat-heavy regencies, boundary loader with contract checks (34 provinces, 519 regencies).
+- Proved on real data: re-running FIRMS 2026-12-15..16 → 0 new files / 8 duplicates; BMKG
+  second run → 0 new / 50 duplicates.
+- Broke / surprised me:
+  - httpx logs every request URL at INFO — that printed the FIRMS `MAP_KEY` in my terminal
+    once. Fixed with a redacting log filter + httpx at WARNING, and a test that turns httpx
+    logging to DEBUG and asserts the key never appears.
+  - BMKG returns 17 *or* 19 entries per village, not a fixed count.
+  - geoBoundaries ADM2 includes two lakes; Kepulauan Seribu falls outside the OSM Jakarta polygon.
+- Decision made: ADR 0007 (bronze layout, sha256 dedup), ADR 0006 amendment.
+- Metrics: 1,463 FIRMS detections (2 days), 944 BMKG forecast entries (1 run), 37 pytest tests.
+- Next: Phase 1.2 — contracts + quarantine, dbt sources with freshness.

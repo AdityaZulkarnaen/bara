@@ -76,6 +76,11 @@ Unique: (`adm4_code`, `valid_at`, `issued_at`).
 
 ## Reference (dimensions)
 
+Raw reference tables, loaded by Python (`make load-boundaries`, replaced as a whole per
+geoBoundaries version): `ref.province` (shape_id, name, iso_code, geom), `ref.regency`
+(shape_id, name, province_shape_id, geom), `ref.boundary_version` (level, source_version,
+file_sha256, licence, unit_count, loaded_at). The `dim_*` models below are built from them in dbt.
+
 | Table | Grain | Notes |
 |---|---|---|
 | `dim_province` | province | code, name, geom |

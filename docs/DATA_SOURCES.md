@@ -123,6 +123,16 @@ Papua provinces (91–96 range) will not match a 2017 province polygon — join 
 code. ODbL is share-alike for databases: a published derived database must also be ODbL.
 Download API: `https://www.geoboundaries.org/api/current/gbOpen/IDN/{ADM1|ADM2}/`.
 
+Found while loading (`make load-boundaries`, 2026-12-17):
+- No region codes: ADM1 has `shapeISO` (`ID-RI`), ADM2 has an empty `shapeISO`. Province names
+  are in English (`South Sumatra`, `Central Kalimantan`). Keys are geoBoundaries `shapeID`.
+- ADM2 contains **two lakes** as units: `Danau` (South Sumatra) and `Danau Toba` (North
+  Sumatra). They count toward the 519; `dim_regency` must exclude them.
+- One regency's interior point falls outside every province polygon: `Kepulauan Seribu`
+  (Jakarta) — the OSM Jakarta polygon leaves out the islands — so the nearest-province fallback
+  puts it in Banten. Known, harmless for fires; fix with an override in dbt if it ever matters.
+- ~19 % of geometries are MultiPolygon, the rest Polygon; all are stored as MultiPolygon.
+
 ---
 
 ## 4. Peatland map (Phase 2)

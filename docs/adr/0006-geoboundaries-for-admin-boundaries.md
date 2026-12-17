@@ -31,4 +31,10 @@ dashboard footer.
 - Both layers pre-date the 2022 Papua split (38 provinces now). Joins to BMKG villages go
   through geometry (point in polygon), not region codes.
 - Province (OSM) and regency (BPS) borders come from different sources and will not line up
-  exactly; regency → province is assigned by largest overlap when loading.
+  exactly; regency → province is assigned when loading.
+
+## Amendment (2026-12-17, implementation)
+Regency → province uses the province containing `ST_PointOnSurface(regency)`, falling back to
+the nearest province, instead of largest overlap: one indexed point-in-polygon test per
+regency instead of intersecting full polygons. 518 of 519 regencies fall inside a province;
+the one that does not (`Kepulauan Seribu` → Banten) is listed in `DATA_SOURCES.md`.
