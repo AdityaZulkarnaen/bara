@@ -51,3 +51,13 @@ Weekly notes: what got done, what broke, what I learned. Interview gold — keep
 - Decision made: ADR 0007 (bronze layout, sha256 dedup), ADR 0006 amendment.
 - Metrics: 1,463 FIRMS detections (2 days), 944 BMKG forecast entries (1 run), 37 pytest tests.
 - Next: Phase 1.2 — contracts + quarantine, dbt sources with freshness.
+
+### Week 1, day 1 (cont.) — Phase 1.2 contracts
+- Done: pydantic contracts for FIRMS (CSV) and BMKG (JSON), `raw` landing tables + loader with
+  the 1 % quarantine rule (ADR 0008), chaos tests per source, dbt project with `raw`/`ops`
+  sources, 22 source tests and freshness (FIRMS on `fetched_at`, BMKG on `issued_at`).
+- Real data: all 57 bronze files passed (2,407 rows into `raw`, 0 quarantined); re-run loads 0.
+- Learned: freshness on FIRMS acquisition time would warn every day — satellites pass only a
+  few times a day — so it measures our loading instead (`fetched_at`).
+- Metrics: 75 pytest tests, 22 dbt tests.
+- Next: Phase 1.3 — staging, intermediate and mart models.

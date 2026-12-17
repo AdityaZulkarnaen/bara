@@ -34,6 +34,23 @@ Dagster UI: http://localhost:3000 — turn on the schedules there.
 | Contract failure, many rows | Source schema changed | Inspect quarantine; update `DATA_SOURCES.md` + contract; add ADR if the model changes |
 | dbt unique test fails | Key collision or a non-idempotent load | Find duplicate keys; check `load_log` for double loads; fix and re-run |
 
+## Contract failures
+
+```sql
+select l.source, l.path, q.contract, q.row_number, q.reason
+from ops.quarantine q join ops.load_log l using (file_sha256)
+order by q.created_at desc limit 50;
+```
+If the source changed (not a one-off glitch): update `DATA_SOURCES.md`, then the contract,
+then re-queue the files and reload:
+```sql
+update ops.load_log set status = 'fetched' where status in ('quarantined', 'failed') and source = 'firms';
+```
+Old quarantine rows stay as history; a reload adds new ones for rows that still fail.
+```bash
+make load-raw
+```
+
 ## Re-running a window
 
 Safe by design (idempotent):

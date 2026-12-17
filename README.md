@@ -45,7 +45,7 @@ Details: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
 Needs [uv](https://docs.astral.sh/uv/), Docker and GNU make (on Windows, use Git Bash with
 `make` installed, or run the commands inside each `Makefile` target by hand).
 
-What works today (Phase 0 + Phase 1.1 ingestion):
+What works today (Phase 0, Phase 1.1 ingestion, 1.2 contracts):
 
 ```bash
 make setup     # uv sync, pre-commit hooks, .env from .env.example
@@ -57,6 +57,9 @@ make migrate     # ops tables: load_log, quarantine, ref boundaries
 make load-boundaries            # provinces + regencies into PostGIS (once, ~6 min)
 make ingest-firms DAYS=2        # FIRMS NRT → data/bronze + ops.load_log
 make ingest-bmkg                # BMKG forecasts for 50 villages → data/bronze + ops.load_log
+make load-raw                   # contracts → raw.* or ops.quarantine
+make dbt-deps && make dbt-build # dbt sources + tests
+make dbt-freshness              # FIRMS / BMKG source freshness
 ```
 
 Target workflow (Phase 1, not built yet):

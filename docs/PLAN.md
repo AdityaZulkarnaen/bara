@@ -47,9 +47,9 @@ Goal: one complete, boring, reliable batch pipeline. This is the CV-ready milest
 - [x] Boundaries loader: provinces + regencies into PostGIS once (reference data).
 
 ### 1.2 Contracts and quality
-- [ ] Pydantic/pandera contract per source (see `DATA_CONTRACTS.md`); failures are written to
+- [x] Pydantic/pandera contract per source (see `DATA_CONTRACTS.md`); failures are written to
       `quarantine` with the reason, and the run is marked failed.
-- [ ] dbt sources with freshness checks (FIRMS warn > 6 h, error > 24 h; BMKG warn > 14 h).
+- [x] dbt sources with freshness checks (FIRMS warn > 6 h, error > 24 h; BMKG warn > 14 h).
 
 ### 1.3 Modelling (dbt on Postgres)
 - [ ] `stg_firms__detections`, `stg_bmkg__forecasts` (typed, renamed, UTC).

@@ -43,6 +43,7 @@ flowchart LR
 | Layer | Phase 1 | Phase 2+ | Rule |
 |---|---|---|---|
 | Bronze | Local files in `data/bronze/` | MinIO (S3) | Immutable, raw bytes + metadata |
+| Raw | Postgres schema `raw` | Iceberg tables | Contract-passing records, typed, not transformed (ADR 0008) |
 | Silver | Postgres schema `silver` | Iceberg tables | Typed, UTC, deduped, all versions kept |
 | Gold | Postgres schema `gold` | Iceberg + Postgres serving copy | Business-ready facts and features |
 | Serving | Postgres + PostGIS | Postgres + PostGIS | What the API and map read |

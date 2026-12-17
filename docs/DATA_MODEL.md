@@ -33,6 +33,16 @@ Grain: one row per rejected record. `file_sha256`, `row_number`, `raw_record jso
 ### `ops.backfill_log` (Phase 2)
 Grain: one row per source × month. `status`, `attempts`, `started_at`, `finished_at`, `rows`.
 
+## Raw (contract-checked landing, ADR 0008)
+
+Written by `bara.ingest.raw_loader`; DDL in `src/bara/db/migrations/0003_raw_landing_tables.sql`.
+These are dbt **sources**.
+
+| Table | Grain | Key | Notes |
+|---|---|---|---|
+| `raw.firms_detections` | CSV row × bronze file | (`file_sha256`, `row_number`) | Source column names; VIIRS `bright_ti4/ti5` and MODIS `brightness/bright_t31` both kept (nullable); `acq_time` original string; `confidence` as sent; `source_product`, `fetched_at` from `load_log` |
+| `raw.bmkg_forecasts` | forecast entry × bronze file | (`file_sha256`, `row_number`) | `valid_at`, `issued_at` = UTC `timestamptz`; `local_datetime` original string; `adm4_code` = requested code |
+
 ## Silver
 
 ### `silver.firms_detections`
