@@ -80,6 +80,9 @@ satellite, instrument, confidence, version, bright_t31, frp, daynight`
 - Only future hours are returned. History exists only if we keep every run — the source keeps none.
 - `adm4` codes follow the Kemendagri region code format `PP.KK.CC.DDDD`. Keep a seed table
   `seed_villages.csv` with the villages to poll and their province/regency.
+  The seed is built by `scripts/build_village_seed.py` from `cahyadsn/wilayah` (MIT, codes per
+  Kepmendagri 300.2.2-2138/2025): 5 desa in each of 10 peat-heavy regencies, each verified
+  against BMKG; coordinates are BMKG's.
 - Polling 1 village = 1 request. 60 req/min means ~3,600 villages/hour at most; start with ~50.
 
 **Observed response shape (2026-12-17, fixtures in `tests/fixtures/bmkg/`)**
@@ -87,7 +90,8 @@ satellite, instrument, confidence, version, bright_t31, frp, daynight`
   `timezone` as an IANA name, e.g. `Asia/Jakarta`) and `data` (a list with one element).
 - `data[0].lokasi` repeats the location but with `timezone` as an offset (`+0700`).
 - `data[0].cuaca` is a **list of lists** — one inner list per local calendar day; flatten it.
-- One entry every 3 hours; **17 entries** per run (~2 days ahead of the run), not a full 3 days.
+- One entry every 3 hours; **17–19 entries** per run (~2–3 days ahead), varying by village —
+  in the first full run 47 of 50 villages had 19 and 3 had 17. Never assume a fixed count.
 - `analysis_date` has **no timezone** (`2026-12-17T12:00:00`); it is UTC (matches the 00/12 UTC
   model runs). `utc_datetime` is `YYYY-MM-DD HH:MM:SS` without a zone; `datetime` is ISO with `Z`.
 - Extra fields not in the table above: `datetime`, `wd_deg`, `wd_to`, `vs`, `time_index`, `image`.
