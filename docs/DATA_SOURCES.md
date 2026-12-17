@@ -53,7 +53,7 @@ satellite, instrument, confidence, version, bright_t31, frp, daynight`
 | | |
 |---|---|
 | What | Forecast for every kelurahan/desa in Indonesia, 3 days ahead |
-| Endpoint | `https://api.bmkg.go.id/publik/prakiraan-cuaca?adm4={kode_wilayah_tingkat_iv}` (also documented as `https://www.bmkg.go.id/publik/cuaca/{kode}`) |
+| Endpoint | `https://www.bmkg.go.id/publik/cuaca/{kode_wilayah_tingkat_iv}` (checked 2026-12-17). The documented `https://api.bmkg.go.id/publik/prakiraan-cuaca?adm4={kode}` now returns **301** to it, via Cloudflare — the client must follow redirects |
 | Auth | None |
 | Format | JSON |
 | Update | Twice a day |
@@ -72,17 +72,42 @@ satellite, instrument, confidence, version, bright_t31, frp, daynight`
   `seed_villages.csv` with the villages to poll and their province/regency.
 - Polling 1 village = 1 request. 60 req/min means ~3,600 villages/hour at most; start with ~50.
 
+**Observed response shape (2026-12-17, fixtures in `tests/fixtures/bmkg/`)**
+- Top level: `lokasi` (adm1–adm4, provinsi, kotkab, kecamatan, desa, lat, lon,
+  `timezone` as an IANA name, e.g. `Asia/Jakarta`) and `data` (a list with one element).
+- `data[0].lokasi` repeats the location but with `timezone` as an offset (`+0700`).
+- `data[0].cuaca` is a **list of lists** — one inner list per local calendar day; flatten it.
+- One entry every 3 hours; **17 entries** per run (~2 days ahead of the run), not a full 3 days.
+- `analysis_date` has **no timezone** (`2026-12-17T12:00:00`); it is UTC (matches the 00/12 UTC
+  model runs). `utc_datetime` is `YYYY-MM-DD HH:MM:SS` without a zone; `datetime` is ISO with `Z`.
+- Extra fields not in the table above: `datetime`, `wd_deg`, `wd_to`, `vs`, `time_index`, `image`.
+- `vs` and `vs_text` were `null` for every entry in all three fixtures — must be nullable.
+- Unknown adm4 code → HTTP 404 with JSON `{"error": true, "statusCode": 404, ...}`
+  (fixture `error_404_14.71.01.1001.json`). Not every `PP.KK.CC.1001` code exists.
+
 ---
 
 ## 3. Administrative boundaries (reference)
 
 | Option | Licence | Notes |
 |---|---|---|
-| geoBoundaries (ADM1 provinces, ADM2 regencies) | CC BY 4.0 | Preferred — open licence |
+| geoBoundaries gbOpen (ADM1 provinces, ADM2 regencies) | ADM1: ODbL 1.0 · ADM2: CC BY 3.0 IGO | Chosen (ADR 0006). Open, but **not** CC BY 4.0 as first assumed |
 | GADM | Free for non-commercial use, no redistribution | Fine for a personal project; do not publish the files |
 | BIG / Ina-Geoportal | **verify** | Official, best match with Kemendagri codes |
 
 Load once into PostGIS; re-load only when the version changes (store `source_version`).
+
+**geoBoundaries as downloaded on 2026-12-17** (`make boundaries`, metadata saved next to the files)
+
+| Level | boundaryID | Year | Units | Source | Licence | Size |
+|---|---|---|---|---|---|---|
+| ADM1 | `IDN-ADM1-65028918` | 2017 | 34 | OpenStreetMap, Wambacher | ODbL 1.0 | 15 MB |
+| ADM2 | `IDN-ADM2-22746128` | 2020 | 519 | BPS, WFP, OCHA ROAP | CC BY 3.0 IGO | 159 MB |
+
+Quirks: both pre-date the 2022 Papua split (38 provinces today), so BMKG adm4 codes for the new
+Papua provinces (91–96 range) will not match a 2017 province polygon — join by geometry, not by
+code. ODbL is share-alike for databases: a published derived database must also be ODbL.
+Download API: `https://www.geoboundaries.org/api/current/gbOpen/IDN/{ADM1|ADM2}/`.
 
 ---
 
@@ -114,4 +139,5 @@ permission from the team. Never commit raw imagery or flight logs to the public 
 ## Attribution block (README and dashboard footer)
 
 > Fire data: NASA FIRMS. Weather forecasts: BMKG (Badan Meteorologi, Klimatologi, dan
-> Geofisika). Boundaries: geoBoundaries (CC BY 4.0).
+> Geofisika). Boundaries: geoBoundaries — provinces © OpenStreetMap contributors (ODbL 1.0),
+> regencies BPS / OCHA ROAP (CC BY 3.0 IGO).
