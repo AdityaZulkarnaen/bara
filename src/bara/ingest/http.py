@@ -36,6 +36,29 @@ def redact(text: str, secrets: Iterable[str]) -> str:
     return text
 
 
+class _RedactSecretsFilter(logging.Filter):
+    """Redacts registered secrets from records of third-party loggers (httpx logs full URLs)."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.secrets: set[str] = set()
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        if self.secrets:
+            record.msg = redact(record.getMessage(), self.secrets)
+            record.args = None
+        return True
+
+
+_secret_filter = _RedactSecretsFilter()
+for _name in ("httpx", "httpcore"):
+    _lib_logger = logging.getLogger(_name)
+    _lib_logger.addFilter(_secret_filter)
+    # httpx logs every request URL at INFO; the FIRMS key is part of that URL.
+    if _lib_logger.level == logging.NOTSET:
+        _lib_logger.setLevel(logging.WARNING)
+
+
 class RateLimiter:
     """Spaces calls at least `60 / requests_per_minute` seconds apart. Thread-safe."""
 
@@ -108,6 +131,7 @@ class HttpClient:
         self.backoff_base = backoff_base
         self.backoff_max = backoff_max
         self._secrets = tuple(s for s in secrets if s)
+        _secret_filter.secrets.update(self._secrets)
         self._sleep = sleep
         self._now = now
         self._rng = rng or random.Random()  # noqa: S311 - jitter, not crypto

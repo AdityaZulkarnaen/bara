@@ -1,3 +1,4 @@
+import logging
 import random
 from datetime import UTC, datetime
 
@@ -104,3 +105,15 @@ def test_gives_up_with_redacted_error() -> None:
         client.get(f"https://firms.example/{KEY}/x")
     assert KEY not in str(info.value)
     assert "after 3 attempts" in str(info.value)
+
+
+def test_key_never_reaches_any_log(caplog: pytest.LogCaptureFixture) -> None:
+    # Worst case: someone turns httpx logging up to DEBUG.
+    caplog.set_level(logging.DEBUG)
+    caplog.set_level(logging.DEBUG, logger="httpx")
+    responses = iter([httpx.Response(503), httpx.Response(200)])
+    with make_client(httpx.MockTransport(lambda r: next(responses)), []) as client:
+        client.get(f"https://firms.example/api/{KEY}/x")
+    assert caplog.records, "expected some log output"
+    assert KEY not in caplog.text
+    assert "/***/" in caplog.text
