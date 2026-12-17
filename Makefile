@@ -2,7 +2,7 @@
 # On Windows: run from Git Bash with make installed (e.g. `winget install ezwinports.make`),
 # or run the commands under each target by hand.
 
-.PHONY: help setup up down ps logs psql migrate ingest-firms test test-unit lint fmt boundaries
+.PHONY: help setup up down ps logs psql migrate ingest-firms ingest-bmkg test test-unit lint fmt boundaries
 
 help:  ## List targets
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-14s %s\n", $$1, $$2}'
@@ -33,6 +33,9 @@ migrate:  ## Create/upgrade the ops tables (load_log, quarantine)
 DAYS ?= 1
 ingest-firms:  ## FIRMS into bronze + load_log. DATE=YYYY-MM-DD (first day, default today) DAYS=1..5
 	uv run python -m bara.ingest.firms --days $(DAYS) $(if $(DATE),--date $(DATE))
+
+ingest-bmkg:  ## BMKG forecasts for every village in transform/seeds/seed_villages.csv
+	uv run python -m bara.ingest.bmkg
 
 test:  ## Unit + integration tests (needs `make up`)
 	uv run pytest

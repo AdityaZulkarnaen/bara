@@ -1,0 +1,51 @@
+adm4_code,village,district,regency_code,regency,province_code,province,latitude,longitude
+14.05.01.2001,Air Hitam,Ukui,14.05,Kabupaten Pelalawan,14,Riau,-0.172514,102.032575
+14.05.02.2001,Mekar Jaya,Pangkalan Kerinci,14.05,Kabupaten Pelalawan,14,Riau,0.430277,101.829066
+14.05.03.2002,Sorek II,Pangkalan Kuras,14.05,Kabupaten Pelalawan,14,Riau,0.153081,102.037758
+14.05.04.2002,Dusun Tua,Pangkalan Lesung,14.05,Kabupaten Pelalawan,14,Riau,0.039769,102.116913
+14.05.05.2002,Tambak,Langgam,14.05,Kabupaten Pelalawan,14,Riau,0.202054,101.702856
+14.03.01.2004,Kelapapati,Bengkalis,14.03,Kabupaten Bengkalis,14,Riau,1.483071,102.094841
+14.03.02.2001,Bantan Tengah,Bantan,14.03,Kabupaten Bengkalis,14,Riau,1.511115,102.291282
+14.03.03.2001,Sejangat,Bukit Batu,14.03,Kabupaten Bengkalis,14,Riau,1.327893,102.08051
+14.03.09.2011,Harapan Baru,Mandau,14.03,Kabupaten Bengkalis,14,Riau,1.297563,101.268231
+14.03.10.2005,Sungai Cingam,Rupat,14.03,Kabupaten Bengkalis,14,Riau,1.947689,101.756695
+15.05.01.2002,Sungai Bertam,Jambi Luar Kota,15.05,Kabupaten Muaro Jambi,15,Jambi,-1.699612,103.507284
+15.05.02.2001,Suak Putat,Sekernan,15.05,Kabupaten Muaro Jambi,15,Jambi,-1.455989,103.409125
+15.05.03.2001,Puding,Kumpeh,15.05,Kabupaten Muaro Jambi,15,Jambi,-1.623159,103.912377
+15.05.04.2001,Setiris,Maro Sebo,15.05,Kabupaten Muaro Jambi,15,Jambi,-1.535056,103.564282
+15.05.05.2001,Tanjung Pauh Km. 32,Mestong,15.05,Kabupaten Muaro Jambi,15,Jambi,-1.787821,103.471907
+15.07.01.2001,Alang-Alang,Muara Sabak Timur,15.07,Kabupaten Tanjung Jabung Timur,15,Jambi,-1.025419,103.873367
+15.07.02.2003,Simpang Jelita,Nipah Panjang,15.07,Kabupaten Tanjung Jabung Timur,15,Jambi,-1.068245,104.29772
+15.07.03.2001,Pangkal Duri,Mendahara,15.07,Kabupaten Tanjung Jabung Timur,15,Jambi,-1.024549,103.513515
+15.07.04.2004,Rantau Rasau I,Rantau Rasau,15.07,Kabupaten Tanjung Jabung Timur,15,Jambi,-1.169659,104.136247
+15.07.05.2001,Sungai Sayang,Sadu,15.07,Kabupaten Tanjung Jabung Timur,15,Jambi,-1.186795,104.334163
+16.02.02.2001,Ulak Kapal,Tanjung Lubuk,16.02,Kabupaten Ogan Komering Ilir,16,Sumatera Selatan,-3.630996,104.674613
+16.02.03.2002,Pedamaran VI,Pedamaran,16.02,Kabupaten Ogan Komering Ilir,16,Sumatera Selatan,-3.568999,104.841136
+16.02.04.2001,Pematang Panggang,Mesuji,16.02,Kabupaten Ogan Komering Ilir,16,Sumatera Selatan,-4.000088,105.072728
+16.02.05.2011,Kijang Ulu,Kayu Agung,16.02,Kabupaten Ogan Komering Ilir,16,Sumatera Selatan,-3.346647,104.827389
+16.02.08.2001,Tanjung Alai,Sirah Pulau Padang,16.02,Kabupaten Ogan Komering Ilir,16,Sumatera Selatan,-3.328422,104.836939
+16.07.01.2001,Sungai Rebo,Banyuasin I,16.07,Kabupaten Banyuasin,16,Sumatera Selatan,-3.004985,104.848476
+16.07.02.2001,Sungsang I,Banyuasin II,16.07,Kabupaten Banyuasin,16,Sumatera Selatan,-2.375029,104.865147
+16.07.03.2006,Langkan,Banyuasin III,16.07,Kabupaten Banyuasin,16,Sumatera Selatan,-2.915394,104.482873
+16.07.04.2002,Teluk Betung,Pulau Rimau,16.07,Kabupaten Banyuasin,16,Sumatera Selatan,-2.66066,104.354809
+16.07.05.2002,Pulau Rajak,Betung,16.07,Kabupaten Banyuasin,16,Sumatera Selatan,-2.877573,104.287843
+61.04.01.2011,Sungai Putri,Matan Hilir Utara,61.04,Kabupaten Ketapang,61,Kalimantan Barat,-1.59489,110.112613
+61.04.02.2001,Sukakarya,Marau,61.04,Kabupaten Ketapang,61,Kalimantan Barat,-2.177256,110.679771
+61.04.03.2001,Manis Mata,Manis Mata,61.04,Kabupaten Ketapang,61,Kalimantan Barat,-2.45078,110.975445
+61.04.04.2001,Kendawangan Kiri,Kendawangan,61.04,Kabupaten Ketapang,61,Kalimantan Barat,-2.676592,110.154786
+61.04.05.2001,Sandai,Sandai,61.04,Kabupaten Ketapang,61,Kalimantan Barat,-1.279528,110.64512
+61.12.01.2001,Sungai Raya,Sungai Raya,61.12,Kabupaten Kubu Raya,61,Kalimantan Barat,-0.071066,109.371247
+61.12.02.2001,Kuala Mandor B,Kuala Mandor B,61.12,Kabupaten Kubu Raya,61,Kalimantan Barat,0.018375,109.617104
+61.12.03.2001,Simpang Kanan,Sungai Ambawang,61.12,Kabupaten Kubu Raya,61,Kalimantan Barat,-0.085253,109.496417
+61.12.04.2002,Teluk Empening,Terentang,61.12,Kabupaten Kubu Raya,61,Kalimantan Barat,-0.374815,109.590335
+61.12.05.2001,Tanjung Beringin,Batu Ampar,61.12,Kabupaten Kubu Raya,61,Kalimantan Barat,-0.616412,109.779178
+62.11.01.2001,Dandang,Pandih Batu,62.11,Kabupaten Pulang Pisau,62,Kalimantan Tengah,-3.128927,114.042963
+62.11.02.2001,Cemantan,Kahayan Kuala,62.11,Kabupaten Pulang Pisau,62,Kalimantan Tengah,-3.418995,113.746389
+62.11.03.2001,Tanjung Sangalang,Kahayan Tengah,62.11,Kabupaten Pulang Pisau,62,Kalimantan Tengah,-2.153527,114.074295
+62.11.04.2001,Manen Paduran,Banama Tingang,62.11,Kabupaten Pulang Pisau,62,Kalimantan Tengah,-1.824108,113.905856
+62.11.05.2001,Buntoi,Kahayan Hilir,62.11,Kabupaten Pulang Pisau,62,Kalimantan Tengah,-2.801776,114.142963
+62.03.01.2011,Pulau Telo,Selat,62.03,Kabupaten Kapuas,62,Kalimantan Tengah,-2.992321,114.375193
+62.03.02.2006,Bakungin,Kapuas Hilir,62.03,Kabupaten Kapuas,62,Kalimantan Tengah,-2.972085,114.464709
+62.03.03.2001,Anjir Serapat Timur,Kapuas Timur,62.03,Kabupaten Kapuas,62,Kalimantan Tengah,-3.115243,114.483166
+62.03.04.2001,Batanjung,Kapuas Kuala,62.03,Kabupaten Kapuas,62,Kalimantan Tengah,-3.357837,114.210181
+62.03.05.2001,Sei Kayu,Kapuas Barat,62.03,Kabupaten Kapuas,62,Kalimantan Tengah,-2.901291,114.384911

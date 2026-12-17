@@ -24,7 +24,7 @@ class Settings(BaseSettings):
     firms_max_requests_per_minute: int = 10
 
     # BMKG
-    bmkg_base_url: str = "https://api.bmkg.go.id/publik/prakiraan-cuaca"
+    bmkg_url_template: str = "https://www.bmkg.go.id/publik/cuaca/{adm4}"
     bmkg_villages_seed: Path = Path("transform/seeds/seed_villages.csv")
     bmkg_max_requests_per_minute: int = 50
 
