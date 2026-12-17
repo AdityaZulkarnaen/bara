@@ -7,17 +7,22 @@ grain, the table is wrong.
 ## Operational tables (schema `ops`)
 
 ### `ops.load_log`
-Grain: one row per bronze file.
+Grain: one row per distinct bronze file **content** (sha256). A re-fetch that returns
+byte-identical content still lands in bronze but is not logged again (ADR 0007).
+DDL: `src/bara/db/migrations/`, applied by `make migrate`.
 | Column | Type | Notes |
 |---|---|---|
 | file_sha256 | text PK | Same file is never loaded twice |
 | source | text | `firms`, `bmkg`, ... |
 | source_product | text | e.g. `VIIRS_SNPP_NRT` |
+| run_id | text | `{yyyymmddThhmmssZ}-{8 hex}` — the fetch run |
 | window_start, window_end | timestamptz | Data window requested |
-| path | text | Bronze path |
+| path | text | Bronze path of the first file with this content |
+| request_url | text | Redacted (`MAP_KEY` → `***`) |
 | fetched_at | timestamptz | |
 | http_status | int | |
-| row_count | int | 0 is valid |
+| row_count | int | 0 is valid; null if the body could not be counted |
+| bytes | bigint | |
 | loaded_at | timestamptz | null until silver load succeeds |
 | status | text | `fetched`, `loaded`, `quarantined`, `failed` |
 

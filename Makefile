@@ -2,7 +2,7 @@
 # On Windows: run from Git Bash with make installed (e.g. `winget install ezwinports.make`),
 # or run the commands under each target by hand.
 
-.PHONY: help setup up down ps logs psql test test-unit lint fmt boundaries
+.PHONY: help setup up down ps logs psql migrate test test-unit lint fmt boundaries
 
 help:  ## List targets
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-14s %s\n", $$1, $$2}'
@@ -26,6 +26,9 @@ logs:
 
 psql:  ## Open psql inside the container
 	docker compose exec postgres sh -c 'psql -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"'
+
+migrate:  ## Create/upgrade the ops tables (load_log, quarantine)
+	uv run python -m bara.db.connection
 
 test:  ## Unit + integration tests (needs `make up`)
 	uv run pytest
