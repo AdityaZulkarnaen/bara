@@ -111,3 +111,23 @@ sources:
                     values: [fetched, loaded, quarantined, failed]
       - name: quarantine
         description: Records and files rejected by a contract.
+
+  - name: ref
+    description: Reference boundaries loaded by `bara.ingest.boundaries` (ADR 0006).
+    schema: ref
+    tables:
+      - name: province
+        columns:
+          - name: shape_id
+            data_tests: [unique, not_null]
+      - name: regency
+        columns:
+          - name: shape_id
+            data_tests: [unique, not_null]
+          - name: province_shape_id
+            data_tests:
+              - not_null
+              - relationships:
+                  arguments:
+                    to: source('ref', 'province')
+                    field: shape_id
