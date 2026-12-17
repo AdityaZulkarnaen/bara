@@ -2,7 +2,7 @@
 # On Windows: run from Git Bash with make installed (e.g. `winget install ezwinports.make`),
 # or run the commands under each target by hand.
 
-.PHONY: help setup up down ps logs psql migrate ingest-firms ingest-bmkg test test-unit lint fmt boundaries
+.PHONY: help setup up down ps logs psql migrate ingest-firms ingest-bmkg load-boundaries test test-unit lint fmt boundaries
 
 help:  ## List targets
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-14s %s\n", $$1, $$2}'
@@ -36,6 +36,9 @@ ingest-firms:  ## FIRMS into bronze + load_log. DATE=YYYY-MM-DD (first day, defa
 
 ingest-bmkg:  ## BMKG forecasts for every village in transform/seeds/seed_villages.csv
 	uv run python -m bara.ingest.bmkg
+
+load-boundaries:  ## Provinces + regencies into PostGIS (run `make boundaries` first; ~6 min once)
+	uv run python -m bara.ingest.boundaries
 
 test:  ## Unit + integration tests (needs `make up`)
 	uv run pytest
