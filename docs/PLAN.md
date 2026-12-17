@@ -1,0 +1,152 @@
+# Build Plan — Bara
+
+Five phases. Each phase ends in something complete that can go on a CV and be demoed. Never
+start a phase before the previous phase's exit criteria are met.
+
+| Phase | Name | Target length | Outcome |
+|---|---|---|---|
+| 1 | Foundation | 3–4 weeks | Daily, tested, scheduled batch pipeline on Postgres |
+| 2 | Lakehouse | +4 weeks | Iceberg on MinIO, multi-year backfill, H3 grid, NRT→SP revisions |
+| 3 | Streaming | +4 weeks | Live hotspot stream, real-time map, alerts per province |
+| 4 | Prediction | +4–8 weeks | Point-in-time feature tables and a next-day fire-risk model |
+| 5 | Moonshot | open | Drone ground truth, public API, open-source release, write-up |
+
+Status legend: `[ ]` todo · `[~]` in progress · `[x]` done
+
+---
+
+## Phase 0 — Setup (2–3 days)
+
+- [ ] Create the GitHub repo (public), add these docs, MIT licence, `.gitignore`.
+- [ ] Request a free NASA FIRMS `MAP_KEY` (needs an Earthdata login). Store in `.env`.
+- [ ] Check the BMKG forecast endpoint by hand for 3 villages (adm4 codes) and save the
+      responses as fixtures.
+- [ ] Download admin boundaries (provinces, regencies) — see `DATA_SOURCES.md` for licence.
+- [ ] `uv init`, `ruff`, `mypy`, `pre-commit`, `pytest` set up; CI runs lint + tests on push.
+- [ ] `docker-compose.yml` with Postgres 16 + PostGIS. `make up` works.
+
+**Exit:** `make setup && make up && make test` passes on a clean clone.
+
+---
+
+## Phase 1 — Foundation (weeks 1–4)
+
+Goal: one complete, boring, reliable batch pipeline. This is the CV-ready milestone.
+
+### 1.1 Ingestion
+- [ ] Shared HTTP client: timeouts, retries (exponential backoff + jitter), rate limiter,
+      `MAP_KEY` redaction in logged URLs.
+- [ ] Bronze writer: saves raw bytes to `data/bronze/{source}/{yyyy}/{mm}/{dd}/{run_id}.{ext}`
+      with a sidecar `.meta.json` (source, url, fetched_at, sha256, http status, row count).
+- [ ] `load_log` table: one row per bronze file; a file with the same sha256 is never loaded twice.
+- [ ] FIRMS ingester: VIIRS_SNPP_NRT, VIIRS_NOAA20_NRT, VIIRS_NOAA21_NRT and MODIS_NRT over
+      Indonesia's bounding box, `day_range` 1–5, chunked by day.
+- [ ] BMKG ingester: 3-day forecast for a configured list of villages (start with ~50 in
+      Riau, Jambi, South Sumatra, West/Central Kalimantan). Respect 60 req/min.
+- [ ] Boundaries loader: provinces + regencies into PostGIS once (reference data).
+
+### 1.2 Contracts and quality
+- [ ] Pydantic/pandera contract per source (see `DATA_CONTRACTS.md`); failures are written to
+      `quarantine` with the reason, and the run is marked failed.
+- [ ] dbt sources with freshness checks (FIRMS warn > 6 h, error > 24 h; BMKG warn > 14 h).
+
+### 1.3 Modelling (dbt on Postgres)
+- [ ] `stg_firms__detections`, `stg_bmkg__forecasts` (typed, renamed, UTC).
+- [ ] `int_firms__detections_dedup` — one row per detection key, latest version wins for
+      "current" views, all versions kept in the history table.
+- [ ] `int_bmkg__forecast_versions` — one row per (village, valid_at, issued_at).
+- [ ] `fct_hotspot_daily_regency` — hotspot counts and FRP per regency per day.
+- [ ] `fct_forecast_latest` — latest forecast per village per valid hour.
+- [ ] ≥ 30 dbt tests total, all passing.
+
+### 1.4 Orchestration
+- [ ] Dagster assets for each ingester and the dbt project (`dagster-dbt`).
+- [ ] Schedules: FIRMS every 3 h, BMKG twice a day after BMKG's update.
+- [ ] Failure alert (Discord/Telegram webhook or GitHub issue).
+
+### 1.5 Show it
+- [ ] Streamlit app: hotspot map by day, regency trend chart, data-freshness panel.
+- [ ] README with architecture diagram, how to run, design decisions, and screenshots.
+- [ ] Chaos test in CI: malformed FIRMS rows → contract fails → gold models skipped.
+
+**Exit criteria**
+- Pipeline has run on schedule for 14 consecutive days with no manual fixes.
+- Re-running any day's load produces zero new rows (proved by a test).
+- README lets a stranger run it in under 15 minutes.
+- Numbers recorded for the CV: rows ingested, days covered, number of tests.
+
+---
+
+## Phase 2 — Lakehouse (weeks 5–8)
+
+Goal: history at scale, revisions handled properly, everything on one spatial grid.
+
+- [ ] ADR: why Iceberg (time travel, schema evolution, cheap storage) over more Postgres.
+- [ ] MinIO (S3-compatible) + Iceberg with a SQL catalog (PyIceberg); DuckDB reads it.
+- [ ] Bronze moves to MinIO; silver and gold become Iceberg tables. Postgres stays for
+      serving and the API.
+- [ ] Backfill FIRMS standard-processing (SP) archive for 2015 → present for Indonesia,
+      resumable by month, with progress in `backfill_log`.
+- [ ] NRT → SP reconciliation: match NRT detections to their SP replacements; keep both;
+      `is_current` flag; report of how many NRT detections changed or disappeared.
+- [ ] H3 grid: polygons (provinces, regencies, peatland) → cells at res 7; detections → cells.
+- [ ] Peatland layer (licence permitting) joined to cells.
+- [ ] `fct_cell_day` — one row per H3 cell per day: hotspots, max FRP, peat share,
+      admin area.
+- [ ] Data catalog page generated from dbt docs, published on GitHub Pages.
+
+**Exit:** ≥ 10 years of detections queryable; a query "as of" a past date via Iceberg time
+travel works; NRT→SP report is reproducible.
+
+---
+
+## Phase 3 — Streaming (weeks 9–12)
+
+Goal: minutes, not hours. Only start if Phase 2 is done.
+
+- [ ] ADR: what latency is needed and why polling + Redpanda beats more cron.
+- [ ] Redpanda in docker compose; topic `firms.detections.nrt` keyed by detection key.
+- [ ] Poller publishes new detections every 10–15 min (dedup by key before publishing).
+- [ ] Consumer writes to Iceberg (micro-batches) and Postgres (serving).
+- [ ] Exactly-once-in-effect: replaying a topic from offset 0 does not change gold.
+- [ ] Alert rule: N new hotspots in a regency within 6 h on peatland → webhook message.
+- [ ] Live map (FastAPI + WebSocket + Leaflet/MapLibre), reusing Socket.IO experience.
+
+**Exit:** a detection appears on the map within 20 min of FIRMS publishing it; replay test passes.
+
+---
+
+## Phase 4 — Prediction (weeks 13–20)
+
+Goal: show data engineering for ML, not ML for its own sake.
+
+- [ ] Feature table `feat_cell_day` built point-in-time: weather features use only forecasts
+      issued before the prediction cut-off; hotspot features use only data published by then.
+- [ ] Label: any hotspot in the cell on day D+1.
+- [ ] Time-based train/validation/test split (no random split). Document leakage checks.
+- [ ] Baseline (yesterday's hotspots) vs gradient boosting (LightGBM). Report precision/recall
+      at a fixed alert budget.
+- [ ] Daily batch scoring written to `fct_cell_risk_daily`; risk layer on the map.
+- [ ] Model card in `docs/MODEL_CARD.md`.
+
+**Exit:** model beats the baseline on the held-out season; scores are produced daily by the
+pipeline, not a notebook.
+
+---
+
+## Phase 5 — Moonshot (optional)
+
+- [ ] Ground truth from GAMAFORCE drone flights (needs team permission): compare drone
+      coverage/burn footprints with satellite detections.
+- [ ] Sentinel-2 burned-area index (dNBR) for selected regencies.
+- [ ] Public read-only API with rate limiting and OpenAPI docs.
+- [ ] Data quality dashboard over time (contract failures, freshness, row counts).
+- [ ] Write-up: blog post / Medium article; short demo video.
+
+---
+
+## Weekly routine
+
+1. Monday: pick ≤ 5 tasks from the current phase.
+2. Daily: commit, tick boxes.
+3. Friday: update README screenshots/metrics; note blockers in `docs/LOG.md`.

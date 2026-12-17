@@ -1,0 +1,9 @@
+.env
+data/
+__pycache__/
+.venv/
+*.pyc
+transform/target/
+transform/logs/
+.dagster/
+*.duckdb

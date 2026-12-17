@@ -1,0 +1,63 @@
+# Runbook — Bara
+
+## First run
+
+```bash
+git clone <repo> && cd bara
+make setup              # creates .env from .env.example — fill in FIRMS_MAP_KEY
+make up                 # postgres (+ dagster)
+make load-boundaries    # once
+make ingest-firms DAYS=3
+make ingest-bmkg
+make dbt-build
+make dashboard          # streamlit on http://localhost:8501
+```
+
+Dagster UI: http://localhost:3000 — turn on the schedules there.
+
+## Daily checks (2 minutes)
+
+1. Dagster: any red runs in the last 24 h?
+2. Dashboard freshness panel: FIRMS < 6 h, BMKG < 14 h.
+3. `select status, count(*) from ops.load_log where fetched_at > now() - interval '1 day' group by 1;`
+4. `select count(*) from ops.quarantine where created_at > now() - interval '1 day';`
+
+## Common failures
+
+| Symptom | Likely cause | Fix |
+|---|---|---|
+| FIRMS 401/403 or "Invalid MAP_KEY" | Key wrong or expired | Check key status endpoint; update `.env`; re-run |
+| FIRMS quota error | Too many requests on the key | Lower request rate in config; wait for quota reset; re-run window |
+| FIRMS file with header only | No detections, or data not yet published | Normal; check `/api/data_availability/` before treating as missing |
+| BMKG 429 | Over 60 req/min | Check rate limiter config; never parallelise BMKG beyond the limit |
+| BMKG `analysis_date` unchanged for > 14 h | BMKG update delayed | Wait; freshness test will warn; no action unless > 24 h |
+| Contract failure, many rows | Source schema changed | Inspect quarantine; update `DATA_SOURCES.md` + contract; add ADR if the model changes |
+| dbt unique test fails | Key collision or a non-idempotent load | Find duplicate keys; check `load_log` for double loads; fix and re-run |
+
+## Re-running a window
+
+Safe by design (idempotent):
+```bash
+make ingest-firms DATE=2026-12-01 DAYS=1
+make dbt-build SELECT="+fct_hotspot_daily_regency"
+```
+Expected: `load_log` shows the file as already loaded (same sha256) or new rows merge with no
+duplicates. If counts change, investigate before continuing.
+
+## Backfill (Phase 2)
+
+```bash
+make backfill SOURCE=firms PRODUCT=VIIRS_SNPP_SP START=2015-01-01 END=2025-12-31
+```
+- Runs month by month; progress in `ops.backfill_log`; safe to stop and resume.
+- Throttle to stay within the `MAP_KEY` quota; run overnight.
+
+## Rotating a key
+
+1. Create a new key at the provider. 2. Update `.env` (and VPS secrets / GitHub Actions
+secrets). 3. Restart services. 4. Revoke the old key. Never commit `.env`.
+
+## Backups (VPS)
+
+Nightly `pg_dump` of the serving database and the Iceberg catalog to MinIO plus one off-site
+copy. Test a restore once a month.
