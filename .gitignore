@@ -9,3 +9,4 @@ transform/logs/
 *.duckdb
 transform/dbt_packages/
 transform/.user.yml
+.tmp_dagster_home*/

@@ -1,0 +1,32 @@
+# Dagster instance: runs, schedules and event logs in Postgres (database `dagster`).
+storage:
+  postgres:
+    postgres_db:
+      hostname: {env: POSTGRES_HOST}
+      port: {env: POSTGRES_PORT}
+      username: {env: POSTGRES_USER}
+      password: {env: POSTGRES_PASSWORD}
+      db_name: {env: DAGSTER_PG_DB}
+
+# One run at a time: FIRMS and BMKG runs both end in dbt and must not overlap.
+run_coordinator:
+  module: dagster._core.run_coordinator
+  class: QueuedRunCoordinator
+  config:
+    max_concurrent_runs: 1
+
+# Shared volume so the webserver can show logs of runs launched by the daemon.
+compute_logs:
+  module: dagster._core.storage.local_compute_log_manager
+  class: LocalComputeLogManager
+  config:
+    base_dir: /opt/dagster/storage/compute_logs
+
+local_artifact_storage:
+  module: dagster._core.storage.root
+  class: LocalArtifactStorage
+  config:
+    base_dir: /opt/dagster/storage
+
+telemetry:
+  enabled: false

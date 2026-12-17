@@ -1,6 +1,22 @@
-# Phase 1: Postgres 16 + PostGIS. Dagster joins in Phase 1.4.
+# Postgres 16 + PostGIS, and Dagster (webserver + daemon) running the pipeline on schedule.
 # Credentials come from .env (copied from .env.example by `make setup`).
 name: bara
+
+x-dagster: &dagster
+  image: bara-pipeline:latest
+  env_file: .env
+  environment:
+    POSTGRES_HOST: postgres
+    POSTGRES_PORT: "5432"
+    DAGSTER_PG_DB: dagster
+    DAGSTER_UI_URL: http://localhost:3000
+  volumes:
+    - ./data:/app/data # bronze landing zone and reference files stay on the host
+    - dagster-storage:/opt/dagster/storage
+  depends_on:
+    postgres:
+      condition: service_healthy
+  restart: unless-stopped
 
 services:
   postgres:
@@ -22,5 +38,25 @@ services:
       retries: 20
     restart: unless-stopped
 
+  dagster-webserver:
+    <<: *dagster
+    build: . # the one service that builds the shared image
+    container_name: bara-dagster-webserver
+    command: ["dagster-webserver", "-h", "0.0.0.0", "-p", "3000", "-w", "/app/workspace.yaml"]
+    ports:
+      - "3000:3000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:3000/server_info')"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+
+  dagster-daemon:
+    <<: *dagster
+    pull_policy: never # built by dagster-webserver
+    container_name: bara-dagster-daemon
+    command: ["dagster-daemon", "run", "-w", "/app/workspace.yaml"]
+
 volumes:
   pgdata:
+  dagster-storage:

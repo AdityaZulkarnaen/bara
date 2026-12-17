@@ -13,7 +13,25 @@ make dbt-build
 make dashboard          # streamlit on http://localhost:8501
 ```
 
-Dagster UI: http://localhost:3000 — turn on the schedules there.
+Dagster UI: http://localhost:3000 — turn on the schedules there (Overview → Schedules):
+
+| Schedule | Cron (UTC) | Job |
+|---|---|---|
+| `firms_every_3h` | `15 */3 * * *` | FIRMS yesterday + today → bronze → contracts → dbt models downstream |
+| `bmkg_twice_daily` | `0 4,16 * * *` | BMKG 50 villages → bronze → contracts → dbt models downstream |
+
+Schedules ship **stopped**; their on/off state is kept in Dagster's Postgres database, so it
+survives restarts. The `alert_on_failure` sensor ships **running** and posts every failed run to
+`ALERT_WEBHOOK_URL` (Discord or Slack incoming webhook; empty = log only).
+`full_rebuild` rebuilds every dbt model without fetching (after a boundary or model change).
+
+`make up` builds the `bara-pipeline` image (ingest + dbt + Dagster) and starts postgres,
+`dagster-webserver` and `dagster-daemon`. Runs execute in the daemon container, one at a time
+(`QueuedRunCoordinator`, max 1). Bronze files land in `./data` on the host.
+Launch a job by hand (Git Bash needs `MSYS_NO_PATHCONV=1` for the `/app` path):
+```bash
+docker compose exec dagster-webserver dagster job launch -w /app/workspace.yaml -j firms_pipeline
+```
 
 ## Daily checks (2 minutes)
 
@@ -30,6 +48,8 @@ Dagster UI: http://localhost:3000 — turn on the schedules there.
 | FIRMS quota error | Too many requests on the key | Lower request rate in config; wait for quota reset; re-run window |
 | FIRMS file with header only | No detections, or data not yet published | Normal; check `/api/data_availability/` before treating as missing |
 | BMKG 429 | Over 60 req/min | Check rate limiter config; never parallelise BMKG beyond the limit |
+| Dagster run failed at `raw/*` | Contract failure; downstream dbt skipped by design | See "Contract failures" below |
+| No alert arrived | `ALERT_WEBHOOK_URL` empty or wrong | `docker compose logs dagster-daemon \| grep alert` (the URL itself is never logged) |
 | BMKG `analysis_date` unchanged for > 14 h | BMKG update delayed | Wait; freshness test will warn; no action unless > 24 h |
 | Contract failure, many rows | Source schema changed | Inspect quarantine; update `DATA_SOURCES.md` + contract; add ADR if the model changes |
 | dbt unique test fails | Key collision or a non-idempotent load | Find duplicate keys; check `load_log` for double loads; fix and re-run |

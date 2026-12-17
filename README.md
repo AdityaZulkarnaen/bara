@@ -45,11 +45,11 @@ Details: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
 Needs [uv](https://docs.astral.sh/uv/), Docker and GNU make (on Windows, use Git Bash with
 `make` installed, or run the commands inside each `Makefile` target by hand).
 
-What works today (Phase 0, Phase 1.1 ingestion, 1.2 contracts, 1.3 dbt models):
+What works today (Phase 0 and Phase 1.1–1.4: ingestion, contracts, dbt models, Dagster):
 
 ```bash
 make setup     # uv sync, pre-commit hooks, .env from .env.example
-make up        # Postgres 16 + PostGIS, schemas ops/ref/silver/gold
+make up        # Postgres 16 + PostGIS + Dagster (http://localhost:3000); `make up-db` = Postgres only
 make test      # pytest, incl. a database check
 make lint      # ruff + mypy --strict
 make boundaries  # geoBoundaries provinces + regencies into data/reference/

@@ -73,3 +73,15 @@ Weekly notes: what got done, what broke, what I learned. Interview gold — keep
 - Surprise: one BMKG village coordinate sits 3.6 km offshore of the BPS coastline → nearest-
   regency fallback within 10 km, flagged in `dim_village.regency_match`.
 - Next: Phase 1.4 — Dagster assets, schedules, failure alert.
+
+### Week 1, day 1 (cont.) — Phase 1.4 orchestration
+- Done: Dagster assets (bronze → raw → dbt via dagster-dbt; raw asset keys = dbt source keys,
+  so lineage is automatic), jobs per source + `full_rebuild`, schedules (FIRMS 3-hourly, BMKG
+  04:00/16:00 UTC), run-failure sensor → Discord/Slack webhook, docker compose webserver +
+  daemon on Postgres storage, CI builds the image.
+- Proved: `firms_pipeline` end to end (3 steps, 28 dbt nodes); `bmkg_pipeline` launched through
+  the daemon in Docker (1 min 24 s). A failed contract fails the raw asset (test).
+- Broke / surprised me: dagster rejects string annotations (`from __future__ import
+  annotations`) on asset context; two compose services building one image tag race; BMKG
+  re-published the same run with a shifted 3-hour grid for 7 villages.
+- Next: turn on schedules and start the 14-day clock; Phase 1.5 — Streamlit, README, chaos CI.

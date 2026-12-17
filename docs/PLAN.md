@@ -61,9 +61,10 @@ Goal: one complete, boring, reliable batch pipeline. This is the CV-ready milest
 - [x] ≥ 30 dbt tests total, all passing. (75)
 
 ### 1.4 Orchestration
-- [ ] Dagster assets for each ingester and the dbt project (`dagster-dbt`).
-- [ ] Schedules: FIRMS every 3 h, BMKG twice a day after BMKG's update.
-- [ ] Failure alert (Discord/Telegram webhook or GitHub issue).
+- [x] Dagster assets for each ingester and the dbt project (`dagster-dbt`).
+- [x] Schedules: FIRMS every 3 h, BMKG twice a day after BMKG's update.
+- [x] Failure alert (Discord/Telegram webhook or GitHub issue). Discord/Slack webhook;
+      live delivery untested until a webhook URL is set.
 
 ### 1.5 Show it
 - [ ] Streamlit app: hotspot map by day, regency trend chart, data-freshness panel.

@@ -98,6 +98,11 @@ satellite, instrument, confidence, version, bright_t31, frp, daynight`
   model runs). `utc_datetime` is `YYYY-MM-DD HH:MM:SS` without a zone; `datetime` is ISO with `Z`.
 - Extra fields not in the table above: `datetime`, `wd_deg`, `wd_to`, `vs`, `time_index`, `image`.
 - `vs` and `vs_text` were `null` for every entry in all three fixtures — must be nullable.
+- **Same run, shifted grid.** At 17:36 UTC on 2026-12-17, 7 of 50 villages returned the same
+  `analysis_date` (12:00) with the 3-hour grid moved (valid hours 16/19/22 UTC → 18/21/00) and
+  no value changed for any hour present in both. Versions are keyed by
+  (`adm4_code`, `valid_at`, `issued_at`), so both grids are kept; features must resample to a
+  fixed grid (Phase 4), and `fct_forecast_latest` can mix grids for a village.
 - Unknown adm4 code → HTTP 404 with JSON `{"error": true, "statusCode": 404, ...}`
   (fixture `error_404_14.71.01.1001.json`). Not every `PP.KK.CC.1001` code exists.
 

@@ -6,6 +6,10 @@ readme = "README.md"
 license = "MIT"
 requires-python = ">=3.12,<3.13"
 dependencies = [
+    "dagster>=1.13.34",
+    "dagster-dbt>=0.29.34",
+    "dagster-postgres>=0.29.34",
+    "dagster-webserver>=1.13.34",
     "dbt-postgres>=1.9",
     "httpx>=0.28",
     "psycopg[binary]>=3.2",

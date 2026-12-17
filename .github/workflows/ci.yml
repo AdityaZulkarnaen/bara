@@ -55,3 +55,14 @@ jobs:
         run: |
           make dbt-deps
           make dbt-build
+
+  docker-image:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the pipeline image (Dagster + dbt + ingest)
+        run: docker build -t bara-pipeline:ci .
+      - name: Dagster definitions load inside the image
+        run: |
+          docker run --rm bara-pipeline:ci sh -c \
+            'mkdir -p /tmp/dh && DAGSTER_HOME=/tmp/dh dagster definitions validate -w /app/workspace.yaml'

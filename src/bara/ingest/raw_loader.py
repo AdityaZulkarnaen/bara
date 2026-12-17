@@ -168,19 +168,24 @@ def load_pending(conn: Conn, sources: Sequence[str]) -> list[FileResult]:
     return results
 
 
-def main(argv: Sequence[str] | None = None) -> int:
+def run(sources: Sequence[str]) -> list[FileResult]:
+    """Connect, migrate and load every pending file of `sources`. Commits per file."""
     from bara.config import get_settings
     from bara.db.connection import connect, migrate
 
+    with connect(get_settings()) as conn:
+        migrate(conn)
+        return load_pending(conn, sources)
+
+
+def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Validate bronze files and load raw tables.")
     parser.add_argument("--source", choices=["firms", "bmkg", "all"], default="all")
     args = parser.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
     sources = list(VALIDATORS) if args.source == "all" else [args.source]
 
-    with connect(get_settings()) as conn:
-        migrate(conn)
-        results = load_pending(conn, sources)
+    results = run(sources)
     by_status: dict[str, int] = {}
     for r in results:
         by_status[r.status] = by_status.get(r.status, 0) + 1
