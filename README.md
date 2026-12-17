@@ -1,6 +1,7 @@
 # 🔥 Bara — fire early-warning data platform for Indonesia
 
-> Status: **Phase 1 — Foundation (in progress)**. See [docs/PLAN.md](docs/PLAN.md).
+> Status: **Phase 0 — Setup (done except the FIRMS `MAP_KEY`)**, Phase 1 next.
+> See [docs/PLAN.md](docs/PLAN.md).
 
 Bara collects satellite fire detections (NASA FIRMS) and weather forecasts (BMKG) every day,
 keeps their full history — which the sources themselves do not — and turns them into tested,
@@ -41,6 +42,21 @@ Details: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
 
 ## Quick start
 
+Needs [uv](https://docs.astral.sh/uv/), Docker and GNU make (on Windows, use Git Bash with
+`make` installed, or run the commands inside each `Makefile` target by hand).
+
+What works today (Phase 0):
+
+```bash
+make setup     # uv sync, pre-commit hooks, .env from .env.example
+make up        # Postgres 16 + PostGIS, schemas ops/ref/silver/gold
+make test      # pytest, incl. a database check
+make lint      # ruff + mypy --strict
+make boundaries  # geoBoundaries provinces + regencies into data/reference/
+```
+
+Target workflow (Phase 1, not built yet):
+
 ```bash
 make setup     # then put your FIRMS_MAP_KEY in .env
 make up
@@ -78,7 +94,8 @@ Each decision has an ADR in [docs/adr/](docs/adr/).
 ## Data attribution
 
 Fire data: NASA FIRMS. Weather forecasts: BMKG (Badan Meteorologi, Klimatologi, dan
-Geofisika). Boundaries: geoBoundaries (CC BY 4.0).
+Geofisika). Boundaries: geoBoundaries — provinces © OpenStreetMap contributors (ODbL 1.0),
+regencies BPS / OCHA ROAP (CC BY 3.0 IGO).
 
 ## Author
 

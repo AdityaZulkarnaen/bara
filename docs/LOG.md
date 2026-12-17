@@ -16,3 +16,19 @@ Weekly notes: what got done, what broke, what I learned. Interview gold — keep
 ### Week 0 (2026-12-17)
 - Done: project docs, build plan, ADRs 0001–0005.
 - Next week: Phase 0 setup — repo, MAP_KEY, BMKG fixtures, docker compose.
+
+### Week 0, continued (2026-12-17) — Phase 0 setup
+- Done: git repo + public GitHub repo, MIT licence, uv project (Python 3.12), ruff, mypy
+  --strict, pytest, pre-commit, GitHub Actions CI (lint + tests against a PostGIS service),
+  docker compose Postgres 16 + PostGIS with `ops/ref/silver/gold` schemas, BMKG fixtures for
+  3 villages (Jambi, Palembang, Palangka Raya), geoBoundaries ADM1 + ADM2 downloaded.
+- Broke / surprised me:
+  - BMKG's documented `api.bmkg.go.id` URL now 301-redirects to `www.bmkg.go.id/publik/cuaca/`.
+    `cuaca` is a list of lists (one per day), only 17 three-hourly entries per run, and
+    `analysis_date` has no timezone. Not every `PP.KK.CC.1001` code exists (Pekanbaru, Pontianak
+    returned 404). Documented in `DATA_SOURCES.md`.
+  - geoBoundaries is not CC BY 4.0: ADM1 is ODbL (OSM), ADM2 is CC BY 3.0 IGO, and both pre-date
+    the 2022 Papua split → ADR 0006.
+- Decision made: ADR 0006 (geoBoundaries gbOpen).
+- Blocked: FIRMS `MAP_KEY` needs the owner's Earthdata login.
+- Next: request MAP_KEY; Phase 1.1 — shared HTTP client, bronze writer, `load_log`.

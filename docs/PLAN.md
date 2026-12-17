@@ -17,13 +17,15 @@ Status legend: `[ ]` todo · `[~]` in progress · `[x]` done
 
 ## Phase 0 — Setup (2–3 days)
 
-- [ ] Create the GitHub repo (public), add these docs, MIT licence, `.gitignore`.
+- [x] Create the GitHub repo (public), add these docs, MIT licence, `.gitignore`.
 - [ ] Request a free NASA FIRMS `MAP_KEY` (needs an Earthdata login). Store in `.env`.
-- [ ] Check the BMKG forecast endpoint by hand for 3 villages (adm4 codes) and save the
+      _Manual step — needs the owner's Earthdata account._
+- [x] Check the BMKG forecast endpoint by hand for 3 villages (adm4 codes) and save the
       responses as fixtures.
-- [ ] Download admin boundaries (provinces, regencies) — see `DATA_SOURCES.md` for licence.
-- [ ] `uv init`, `ruff`, `mypy`, `pre-commit`, `pytest` set up; CI runs lint + tests on push.
-- [ ] `docker-compose.yml` with Postgres 16 + PostGIS. `make up` works.
+- [x] Download admin boundaries (provinces, regencies) — see `DATA_SOURCES.md` for licence.
+      geoBoundaries gbOpen via `make boundaries` (ADR 0006).
+- [x] `uv init`, `ruff`, `mypy`, `pre-commit`, `pytest` set up; CI runs lint + tests on push.
+- [x] `docker-compose.yml` with Postgres 16 + PostGIS. `make up` works.
 
 **Exit:** `make setup && make up && make test` passes on a clean clone.
 
