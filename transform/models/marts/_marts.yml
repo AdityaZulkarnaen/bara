@@ -1,0 +1,78 @@
+version: 2
+
+models:
+  - name: dim_province
+    columns:
+      - name: province_id
+        data_tests: [unique, not_null]
+
+  - name: dim_regency
+    columns:
+      - name: regency_id
+        data_tests: [unique, not_null]
+      - name: province_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_province')
+                field: province_id
+
+  - name: dim_village
+    description: BMKG-polled villages (seed) with the regency polygon they fall in.
+    columns:
+      - name: adm4_code
+        data_tests: [unique, not_null]
+      - name: regency_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_regency')
+                field: regency_id
+      - name: regency_match
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [within, nearest]
+
+  - name: fct_hotspot_daily_regency
+    description: >
+      Hotspot counts and fire radiative power per regency per UTC day, for every day FIRMS
+      was fetched. Dense: 0 means fetched and no hotspot.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [regency_id, date_utc]
+      - dbt_utils.expression_is_true:
+          arguments:
+            expression: "high_conf_count <= hotspot_count"
+    columns:
+      - name: regency_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_regency')
+                field: regency_id
+      - name: date_utc
+        data_tests: [not_null]
+      - name: hotspot_count
+        data_tests:
+          - dbt_utils.accepted_range:
+              arguments: {min_value: 0}
+
+  - name: fct_forecast_latest
+    description: Latest forecast run per village per valid hour (view over the history).
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [adm4_code, valid_at]
+    columns:
+      - name: adm4_code
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_village')
+                field: adm4_code
