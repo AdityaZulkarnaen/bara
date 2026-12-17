@@ -11,7 +11,10 @@ for level in ADM1 ADM2; do
   dir="$OUT_DIR/$level"
   mkdir -p "$dir"
   curl -sSfL --retry 3 --max-time 60 "$API/$level/" -o "$dir/metadata.json"
-  url=$(python -c "import json,sys; print(json.load(open(sys.argv[1]))['gjDownloadURL'])" "$dir/metadata.json")
+  # SIMPLIFIED=1 → geoBoundaries' simplified geometry (3 + 11 MB instead of 15 + 159 MB), for CI.
+  field=gjDownloadURL
+  if [ "${SIMPLIFIED:-0}" = "1" ]; then field=simplifiedGeometryGeoJSON; fi
+  url=$(python -c "import json,sys; print(json.load(open(sys.argv[1]))[sys.argv[2]].strip())" "$dir/metadata.json" "$field")
   echo "Downloading $level from $url"
   curl -sSfL --retry 3 --max-time 600 "$url" -o "$dir/geoBoundaries-IDN-$level.geojson"
   sha256sum "$dir/geoBoundaries-IDN-$level.geojson" > "$dir/SHA256SUMS"

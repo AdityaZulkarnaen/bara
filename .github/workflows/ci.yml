@@ -40,7 +40,18 @@ jobs:
           done
       - name: Tests
         run: make test
-      - name: dbt (sources, tests)
+      - name: Cache simplified boundaries
+        uses: actions/cache@v4
+        with:
+          path: data/reference/geoboundaries-simplified
+          key: geoboundaries-simplified-${{ hashFiles('scripts/download_boundaries.sh') }}
+      - name: Download simplified boundaries
+        run: |
+          test -f data/reference/geoboundaries-simplified/ADM2/metadata.json \
+            || SIMPLIFIED=1 bash scripts/download_boundaries.sh data/reference/geoboundaries-simplified
+      - name: Load fixtures end to end (bronze → contracts → raw, boundaries)
+        run: uv run python scripts/ci_load_fixtures.py data/reference/geoboundaries-simplified
+      - name: dbt build (seeds, models, tests)
         run: |
           make dbt-deps
           make dbt-build
