@@ -1,0 +1,18 @@
+[Unit]
+Description=Bara pipeline for %i
+Wants=network-online.target postgresql.service
+After=network-online.target postgresql.service
+
+[Service]
+Type=oneshot
+User=ubuntu
+WorkingDirectory=/home/ubuntu/bara
+EnvironmentFile=/home/ubuntu/bara/.env
+ExecStart=/bin/bash deploy/vps/run.sh %i
+TimeoutStartSec=45min
+MemoryHigh=384M
+MemoryMax=512M
+MemorySwapMax=512M
+UMask=0077
+NoNewPrivileges=yes
+PrivateTmp=yes
