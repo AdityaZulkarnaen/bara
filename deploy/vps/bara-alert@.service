@@ -1,0 +1,14 @@
+[Unit]
+Description=Report a failed Bara pipeline for %i
+
+[Service]
+Type=oneshot
+User=ubuntu
+WorkingDirectory=/home/ubuntu/bara
+EnvironmentFile=-/home/ubuntu/bara/.env
+ExecStart=/home/ubuntu/bara/.venv/bin/python -m bara.orchestration.alerts %i
+TimeoutStartSec=30
+MemoryMax=128M
+NoNewPrivileges=yes
+PrivateTmp=yes
+UMask=0077

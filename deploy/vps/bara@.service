@@ -2,6 +2,7 @@
 Description=Bara pipeline for %i
 Wants=network-online.target postgresql.service
 After=network-online.target postgresql.service
+OnFailure=bara-alert@%i.service
 
 [Service]
 Type=oneshot

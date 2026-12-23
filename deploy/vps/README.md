@@ -4,6 +4,18 @@ The VPS runs the ingestion CLIs and dbt sequentially under systemd. Keep Dagster
 schedules off for this database. The Dagster UI and webhook sensor are inactive.
 Check failures with journalctl. The timers use UTC and catch up after downtime.
 
+Each pipeline has its own `OnFailure` handler. The handler logs the service name,
+invocation ID and exit reason to the journal. To opt into Discord or Slack delivery,
+set `ALERT_WEBHOOK_URL` in the private VPS .env. Only the two pipeline units send
+webhooks. The optional URL stays out of Git and the dashboard.
+
+```bash
+sudo journalctl -u bara-alert@firms -u bara-alert@bmkg --since '14 days ago'
+# Exercise the handler locally without publishing or running the ingestion jobs.
+sudo systemd-run --collect --unit=bara-probe -p OnFailure=bara-alert@selftest.service /usr/bin/false
+sudo journalctl -u bara-alert@selftest --since '1 minute ago'
+```
+
 The deployed checkout lives in /home/ubuntu/bara. It uses Python 3.12 from
 uv sync --frozen --no-dev and a mode 0600 .env containing FIRMS_MAP_KEY,
 POSTGRES_HOST=127.0.0.1 and POSTGRES_PASSWORD. Use plain KEY=value lines
