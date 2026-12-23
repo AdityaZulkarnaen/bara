@@ -82,11 +82,22 @@ jobs:
 
   docker-image:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
-      - name: Build the pipeline image (Dagster + dbt + ingest)
-        run: docker build -t bara-pipeline:ci .
+      - uses: astral-sh/setup-uv@v5
+      - name: Verify the documented setup on a clean checkout
+        run: |
+          make setup
+          make up
+          make test
       - name: Dagster definitions load inside the image
         run: |
-          docker run --rm bara-pipeline:ci sh -c \
+          docker run --rm bara-pipeline:latest sh -c \
             'mkdir -p /tmp/dh && DAGSTER_HOME=/tmp/dh dagster definitions validate -w /app/workspace.yaml'
+      - name: Show service status on failure
+        if: failure()
+        run: docker compose ps -a
+      - name: Stop the temporary stack
+        if: always()
+        run: docker compose down

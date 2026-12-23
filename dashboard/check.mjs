@@ -1,12 +1,14 @@
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
+const deployed = process.argv.includes("--production");
+const origin = deployed ? "https://bara-dun.vercel.app" : "http://127.0.0.1:3100";
 const browser = await chromium.launch({ channel: "chrome" });
 try {
   for (const width of [1360, 390]) {
     const page = await browser.newPage({ viewport: { width, height: 900 } });
     const errors = [];
     page.on("pageerror", (err) => errors.push(err.message));
-    await page.goto("http://127.0.0.1:3100", { waitUntil: "networkidle" });
+    await page.goto(origin, { waitUntil: "networkidle" });
     assert.equal(await page.evaluate(() => document.body.scrollWidth), width);
     page.setDefaultTimeout(5000);
     const checkTotal = async () => {
@@ -32,7 +34,7 @@ try {
       .first()
       .waitFor({ state: "attached" });
     assert.ok((await page.locator(".atlas").boundingBox()).height < 700);
-    await page.screenshot({ path: "preview-" + width + ".png" });
+    if (!deployed) await page.screenshot({ path: "preview-" + width + ".png" });
     await checkTotal();
     const action = (name) => page.getByRole("button", { name, exact: true });
     assert.equal(await page.locator(".geo [data-district]").count(), 517);
@@ -126,6 +128,7 @@ try {
     await page.getByLabel("Cari desa").fill("zzzzzzzz");
     assert.equal(await page.locator("tbody tr").count(), 0);
     await page.getByText("Sumber data", { exact: true }).click();
+    if (deployed) await page.getByText("Supabase", { exact: true }).waitFor();
     assert.equal(errors.length, 0, errors.join("\n"));
     assert.ok((await page.locator("body").boundingBox()).height < 2400);
     console.log(width, "OK");
