@@ -1,4 +1,5 @@
 import "@fontsource-variable/manrope";
+import "leaflet/dist/leaflet.css";
 import "./style.css";
 export const metadata = {
   title: "Bara · Pantauan titik panas Indonesia",
