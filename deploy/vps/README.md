@@ -49,3 +49,20 @@ To pause future runs, use sudo systemctl disable --now bara-firms.timer bara-bmk
 Manual runs use sudo systemctl start bara@firms or sudo systemctl start bara@bmkg.
 Both jobs share a lock. Each job stops before dbt if fetching or validation fails.
 Raw files are retained. Check disk usage regularly.
+
+## 14-day reliability check
+
+From the project root, read the pipeline journals starting at the first scheduled
+FIRMS run. Use UTC. The first 14-day window ends on 6 January 2027 at 12:15 UTC.
+
+```bash
+sudo journalctl -u bara@firms -u bara@bmkg --since '2026-12-23 12:15 UTC' -o json --no-pager \
+  | .venv/bin/python -m bara.orchestration.audit --start 2026-12-23T12:15Z
+```
+
+Exit 2 means the window is still open, 1 means evidence is missing or a slot failed,
+and 0 means all 140 slots have evidence. The check allows two minutes for timer
+coalescing. A start, a successful publication and a finish must share an invocation
+ID. Journal retention gaps and late catch-up runs need investigation. A manual
+start within a scheduled slot is indistinguishable from a timer start in these
+logs. Review interventions separately before claiming uninterrupted operation.
