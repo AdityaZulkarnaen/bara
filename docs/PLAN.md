@@ -67,7 +67,8 @@ Goal: one complete, boring, reliable batch pipeline. This is the CV-ready milest
       live delivery untested until a webhook URL is set.
 
 ### 1.5 Show it
-- [ ] Streamlit app: hotspot map by day, regency trend chart, data-freshness panel.
+- [x] Next.js dashboard: daily hotspot map, regency trends, source timestamps and BMKG forecasts.
+- [ ] Publish the VPS snapshot to Supabase and verify the dashboard on Vercel.
 - [ ] README with architecture diagram, how to run, design decisions, and screenshots.
 - [ ] Chaos test in CI: malformed FIRMS rows → contract fails → gold models skipped.
 

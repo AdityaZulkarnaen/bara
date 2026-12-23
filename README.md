@@ -17,6 +17,14 @@ Forest and land fires (karhutla) hit Indonesia every dry season. The raw signals
 but scattered, short-lived (BMKG keeps no forecast history) and revised after the fact (FIRMS
 near-real-time data is later replaced). Bara makes them one reliable, historical dataset.
 
+## Dashboard
+
+Run `npm ci` then `npm run dev` inside [dashboard](dashboard/README.md).
+The Indonesian UI includes a dated VPS export for offline exploration.
+The map represents regency totals, not incident coordinates.
+
+![Bara dashboard](dashboard/preview-1360.png)
+
 ## Architecture
 
 ```mermaid
