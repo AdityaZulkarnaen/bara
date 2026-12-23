@@ -1,7 +1,8 @@
 # 🔥 Bara — fire early-warning data platform for Indonesia
 
-> Status: **Phase 0 — Setup done**; Phase 1 — Foundation in progress.
-> See [docs/PLAN.md](docs/PLAN.md).
+**[Open the live map](https://bara-dun.vercel.app/)** · [Build plan](docs/PLAN.md) · [CI](https://github.com/AdityaZulkarnaen/bara/actions)
+
+Phase 1.5 is live. The 14-day reliability check is in progress.
 
 Bara collects satellite fire detections (NASA FIRMS) and weather forecasts (BMKG) every day,
 keeps their full history — which the sources themselves do not — and turns them into tested,
@@ -19,9 +20,23 @@ near-real-time data is later replaced). Bara makes them one reliable, historical
 
 ## Dashboard
 
-Run `npm ci` then `npm run dev` inside [dashboard](dashboard/README.md).
-The Indonesian UI includes a dated VPS export for offline exploration.
-The map represents regency totals, not incident coordinates.
+Choose a UTC date and a province. Click a district on the map to see its rank,
+or select a ranked district to zoom in and compare its daily counts. The colors
+encode satellite detections per district. A detection alone cannot confirm a fire.
+
+### Run the demo with Node.js 22
+
+```bash
+git clone --depth 1 https://github.com/AdityaZulkarnaen/bara.git
+cd bara/dashboard
+npm ci
+npm run build
+npm start -- -p 3100
+```
+
+Open [localhost:3100](http://localhost:3100). The bundled December 2026 snapshot
+runs without API keys or Docker. **Arsip lokal** identifies the sample. The live
+site shows **Supabase** under **Sumber data**. [Dashboard setup and browser tests](dashboard/README.md).
 
 ![Bara dashboard](dashboard/preview-1360.png)
 
@@ -31,29 +46,35 @@ The map represents regency totals, not incident coordinates.
 flowchart LR
   FIRMS[NASA FIRMS] --> I[Python ingest]
   BMKG[BMKG forecasts] --> I
-  GEO[Boundaries / peatland] --> I
+  GEO[geoBoundaries] --> REF[(PostGIS boundaries)]
   I --> BR[(Bronze: raw files)]
   BR --> CT{Contracts}
   CT -- fail --> Q[(Quarantine)]
-  CT -- pass --> SV[(Silver)] --> GD[(Gold)]
-  GD --> DASH[Dashboard / Map / API]
-  DAG[Dagster] -.-> I & SV & GD
+  CT -- pass --> RAW[(Raw)] --> SV[(dbt silver)] --> GD[(dbt gold)]
+  REF --> SV
+  GD --> PUB[Python export] --> SB[(Supabase)] --> DASH[Next.js and Leaflet on Vercel]
+  SYS[systemd timers on VPS] -.-> I
 ```
 
-Details: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
+The VPS runs one job at a time. The website reads a single public snapshot,
+so the source Postgres database stays on loopback. [Architecture](docs/ARCHITECTURE.md)
+and [VPS operations](deploy/vps/README.md).
 
 ## Stack
 
 | Phase 1 | Later phases |
 |---|---|
-| Python, Postgres + PostGIS, dbt, Dagster, Streamlit, Docker Compose, GitHub Actions | H3, MinIO + Iceberg, DuckDB, Redpanda, FastAPI, LightGBM |
+| Python, Postgres + PostGIS, dbt, Dagster, systemd, Next.js, Leaflet, Supabase, Vercel, GitHub Actions | H3, MinIO + Iceberg, DuckDB, Redpanda, FastAPI, LightGBM |
 
-## Quick start
+## Run the full pipeline locally
 
 Needs [uv](https://docs.astral.sh/uv/), Docker and GNU make (on Windows, use Git Bash with
 `make` installed, or run the commands inside each `Makefile` target by hand).
 
-What works today (Phase 0 and Phase 1.1–1.4: ingestion, contracts, dbt models, Dagster):
+After cloning, run these commands from the repository root. The first three
+commands took [119 seconds on a fresh Ubuntu runner](https://github.com/AdityaZulkarnaen/bara/actions/runs/51365507926).
+That timing excludes boundary imports and live API calls. Put a NASA FIRMS
+`FIRMS_MAP_KEY` in `.env` after setup and before fetching live detections.
 
 ```bash
 make setup     # uv sync, pre-commit hooks, .env from .env.example
@@ -70,36 +91,31 @@ make dbt-deps && make dbt-build # dbt seeds, models (silver, gold) + 75 tests
 make dbt-freshness              # FIRMS / BMKG source freshness
 ```
 
-Target workflow (Phase 1, not built yet):
-
-```bash
-make setup     # then put your FIRMS_MAP_KEY in .env
-make up
-make load-boundaries
-make ingest-firms DAYS=3 && make ingest-bmkg
-make dbt-build
-make dashboard
-```
-
 Full instructions: [docs/RUNBOOK.md](docs/RUNBOOK.md)
 
 ## Design decisions
 
-- Raw data is immutable; every load is idempotent (re-running a day adds zero rows).
-- Revised data is versioned, never overwritten (FIRMS NRT → SP, every BMKG forecast run).
-- Bad data stops at a contract and goes to quarantine; downstream models are skipped, not polluted.
-- Features are point-in-time correct: only data available at prediction time is used.
+- Bronze retains every fetch. Identical content adds zero duplicate rows to raw.
+- Revised FIRMS files and BMKG forecast runs retain their versions in silver.
+- A file-level contract failure or more than 1% invalid rows stops the build for that source.
+  [The CI chaos test](tests/ci_chaos.py) verifies quarantine and checks that gold stays intact.
+- The VPS uses one dbt thread and a shared lock to fit within 908 MiB of RAM.
 
 Each decision has an ADR in [docs/adr/](docs/adr/).
 
-## Metrics (updated weekly)
+## VPS baseline · 23 December 2026
 
 | Metric | Value |
 |---|---|
-| Days of continuous scheduled runs | – |
-| FIRMS detections stored | – |
-| BMKG forecast versions stored | – |
+| Full days of scheduled operation at baseline | 0 of 14 |
+| FIRMS raw rows across the bounding box | 440 |
+| UTC dates represented in gold | 2 |
+| District-level detections across those dates | 343 |
+| BMKG forecast versions stored | 900 |
 | dbt tests | 75 |
+
+The raw bounding box includes sea and neighboring countries. Gold counts only
+deduplicated detections intersecting district polygons. The latest day was partial.
 
 ## Docs
 

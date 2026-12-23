@@ -1,6 +1,18 @@
 # Architecture — Bara
 
-## Overview
+## Phase 1 deployment
+
+The [public map](https://bara-dun.vercel.app/) reads the latest published snapshot.
+The [VPS runner](../deploy/vps/run.sh) holds a lock across ingestion, validation,
+dbt build and export. A nonzero exit stops the remaining steps. The systemd
+failure handler writes to the journal and can forward a short alert.
+
+Supabase holds one JSON document with up to 30 UTC dates, district summaries,
+village forecasts and source timestamps. A successful upsert replaces the whole
+document. The Next.js server reads it with a publishable key and caches the result
+for five minutes. The dated demo is labeled when used as a fallback.
+
+## Roadmap overview
 
 ```mermaid
 flowchart LR
@@ -46,7 +58,7 @@ flowchart LR
 | Raw | Postgres schema `raw` | Iceberg tables | Contract-passing records, typed, not transformed (ADR 0008) |
 | Silver | Postgres schema `silver` | Iceberg tables | Typed, UTC, deduped, all versions kept |
 | Gold | Postgres schema `gold` | Iceberg + Postgres serving copy | Business-ready facts and features |
-| Serving | Postgres + PostGIS | Postgres + PostGIS | What the API and map read |
+| Serving | Supabase snapshot | Postgres + PostGIS | Data for the dashboard and planned API |
 
 ## Components and why they exist
 
@@ -58,7 +70,8 @@ Every tool must answer "why not just Postgres?". If it can't, it doesn't go in.
 | Postgres + PostGIS | 1 | Known tool; spatial joins; serving layer for the API |
 | dbt | 1 | SQL models with tests, docs and lineage; standard in DE jobs |
 | Dagster | 1 | Asset-based orchestration, built-in lineage, first-class dbt integration (ADR 0002) |
-| Streamlit | 1 | Fastest way to show results; replaced by the live map later |
+| systemd | 1 | Low-memory VPS scheduling and failure reporting |
+| Supabase, Vercel, Next.js and Leaflet | 1 | Public district map with the source database isolated on the VPS |
 | H3 | 2 | One grid to join points, polygons and rasters of different resolutions (ADR 0003) |
 | MinIO + Iceberg | 2 | Years of history cheaply; time travel for "as-of" queries; schema evolution (ADR 0004) |
 | DuckDB | 2 | Fast local analytics over Iceberg/Parquet without a cluster |
@@ -68,24 +81,23 @@ Every tool must answer "why not just Postgres?". If it can't, it doesn't go in.
 
 ## Key design patterns
 
-**Idempotent loads.** Each bronze file has a sha256 in `load_log`. Silver tables merge on
-natural keys. Re-running a window = no change.
+**Idempotent loads.** Each distinct bronze payload has a SHA-256 in `load_log`.
+Refetching identical bytes leaves raw unchanged. Revised payloads can add versions.
 
-**Versioned facts.** Revised data never overwrites. FIRMS detections carry `product`
-(`NRT`/`SP`) and `is_current`. Forecasts carry `issued_at`. "Latest" is a view, not the table.
+**Versioned facts.** Silver keeps FIRMS and forecast versions. The latest forecast
+view selects the newest issue for each village and valid hour. Phase 2 will reconcile
+FIRMS NRT with SP archive data.
 
-**Point-in-time joins.** Features for day D join forecasts with `issued_at <= cutoff(D)` and
+**Planned point-in-time joins.** Features for day D will join forecasts with `issued_at <= cutoff(D)` and
 detections with `published_at <= cutoff(D)`. `published_at` = first time we fetched it.
 
-**Contracts at the boundary.** Bad data stops at silver with a quarantine record. Gold models
+**Contracts at the boundary.** Rejected records enter quarantine before raw. Gold models
 depend on contract-passing assets, so failures skip downstream instead of polluting it.
 
-**Zero-cost constraint.** Everything runs on one machine (laptop or a small VPS) with docker
-compose. This is a design constraint, documented, not an apology.
+## Environments
 
-## Deployment (target)
-
-- Phase 1: laptop + GitHub Actions for CI. Optional: small VPS running docker compose so the
-  pipeline runs every day.
+- Phase 1: Docker Compose and Dagster locally, GitHub Actions for CI, native
+  Postgres 18 + PostGIS with systemd on the 908 MiB VPS. Keep Dagster schedules
+  disabled against that database to avoid duplicate ingestion.
 - Phase 3+: VPS required for always-on streaming. Caddy for HTTPS, nightly backups of Postgres
   and the Iceberg catalog.

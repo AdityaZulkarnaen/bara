@@ -1,17 +1,27 @@
 # Runbook — Bara
 
-## First run
+## Local pipeline
+
+For a dashboard-only demo, use the [Next.js quick start](../README.md#run-the-demo-with-nodejs-22).
+For production timers, failure reports and the 14-day audit, see the
+[VPS runbook](../deploy/vps/README.md). Do not enable two schedulers for one database.
 
 ```bash
-git clone <repo> && cd bara
+git clone https://github.com/AdityaZulkarnaen/bara.git && cd bara
 make setup              # creates .env from .env.example — fill in FIRMS_MAP_KEY
 make up                 # postgres (+ dagster)
+make test               # generates the dbt manifest and runs pytest
+make boundaries         # download the boundary files
+make migrate
 make load-boundaries    # once
 make ingest-firms DAYS=3
 make ingest-bmkg
+make load-raw           # validate contracts before building silver and gold
 make dbt-build
-make dashboard          # streamlit on http://localhost:8501
 ```
+
+The dashboard does not query local Postgres. For publishing to a dedicated Supabase
+instance, follow the [publishing steps](../dashboard/README.md#publishing).
 
 Dagster UI: http://localhost:3000 — turn on the schedules there (Overview → Schedules):
 
@@ -35,7 +45,7 @@ docker compose exec dagster-webserver dagster job launch -w /app/workspace.yaml 
 
 ## Daily checks (2 minutes)
 
-1. Dagster: any red runs in the last 24 h?
+1. VPS: check `systemctl list-timers 'bara*'` and `journalctl -u bara@firms -u bara@bmkg --since yesterday`. For local runs, check Dagster.
 2. Dashboard freshness panel: FIRMS < 6 h, BMKG < 14 h.
 3. `select status, count(*) from ops.load_log where fetched_at > now() - interval '1 day' group by 1;`
 4. `select count(*) from ops.quarantine where created_at > now() - interval '1 day';`
@@ -81,7 +91,7 @@ make dbt-build SELECT="+fct_hotspot_daily_regency"
 Expected: `load_log` shows the file as already loaded (same sha256) or new rows merge with no
 duplicates. If counts change, investigate before continuing.
 
-## Backfill (Phase 2)
+## Planned backfill (Phase 2)
 
 ```bash
 make backfill SOURCE=firms PRODUCT=VIIRS_SNPP_SP START=2015-01-01 END=2025-12-31
@@ -94,7 +104,7 @@ make backfill SOURCE=firms PRODUCT=VIIRS_SNPP_SP START=2015-01-01 END=2025-12-31
 1. Create a new key at the provider. 2. Update `.env` (and VPS secrets / GitHub Actions
 secrets). 3. Restart services. 4. Revoke the old key. Never commit `.env`.
 
-## Backups (VPS)
+## Planned backups (VPS)
 
 Nightly `pg_dump` of the serving database and the Iceberg catalog to MinIO plus one off-site
 copy. Test a restore once a month.

@@ -63,20 +63,22 @@ Goal: one complete, boring, reliable batch pipeline. This is the CV-ready milest
 ### 1.4 Orchestration
 - [x] Dagster assets for each ingester and the dbt project (`dagster-dbt`).
 - [x] Schedules: FIRMS every 3 h, BMKG twice a day after BMKG's update.
-- [x] Failure alert (Discord/Telegram webhook or GitHub issue). Discord/Slack webhook;
-      live delivery untested until a webhook URL is set.
+- [x] Failure reporting via Dagster and systemd. The VPS logs failures locally.
+      Discord/Slack delivery remains unverified until a webhook is configured.
 
 ### 1.5 Show it
 - [x] Next.js dashboard: daily hotspot map, regency trends, source timestamps and BMKG forecasts.
-- [ ] Publish the VPS snapshot to Supabase and verify the dashboard on Vercel.
-- [ ] README with architecture diagram, how to run, design decisions, and screenshots.
-- [ ] Chaos test in CI: malformed FIRMS rows → contract fails → gold models skipped.
+- [x] Publish the VPS snapshot to Supabase and verify [the public dashboard](https://bara-dun.vercel.app/).
+- [x] README with architecture diagram, how to run, design decisions, and screenshots.
+- [x] Chaos test in CI: malformed FIRMS rows → contract fails → gold models skipped.
 
 **Exit criteria**
-- Pipeline has run on schedule for 14 consecutive days with no manual fixes.
-- Re-running any day's load produces zero new rows (proved by a test).
-- README lets a stranger run it in under 15 minutes.
-- Numbers recorded for the CV: rows ingested, days covered, number of tests.
+- [~] Pipeline has run on schedule for 14 consecutive days with no manual fixes.
+- [x] Reprocessing unchanged input adds zero duplicate rows (FIRMS and BMKG tests).
+- [x] Fresh checkout under 15 minutes with prerequisites installed. Dashboard demo
+      took 33 s locally. CI ran setup, Compose startup and tests in 119 s.
+      Live ingestion and full-resolution boundary import are separate steps.
+- [x] Numbers recorded for the CV in the README baseline.
 
 ---
 

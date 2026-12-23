@@ -85,3 +85,23 @@ Weekly notes: what got done, what broke, what I learned. Interview gold — keep
   annotations`) on asset context; two compose services building one image tag race; BMKG
   re-published the same run with a shifted 3-hour grid for 7 villages.
 - Next: turn on schedules and start the 14-day clock; Phase 1.5 — Streamlit, README, chaos CI.
+
+### 2026-12-23 · Phase 1.5
+
+- Shipped [Next.js + Leaflet](https://bara-dun.vercel.app/) with a Supabase snapshot.
+  Both desktop and mobile checks exercised 517 district polygons, pagination,
+  color preferences and weather sorting against the public site.
+- The first scheduled FIRMS job started at 12:15 UTC and published at 12:16 UTC.
+  The initial BMKG load was manual. Track both timers for 14 days.
+- [CI run](https://github.com/AdityaZulkarnaen/bara/actions/runs/51364057819)
+  passed the browser tests and the Dagster chaos test. Ten corrupt confidence values
+  stopped the raw step. The dbt asset did not run and the gold table stayed intact.
+- Verified the systemd failure handler with a separate probe. No external webhook set.
+- Clean shallow clone, npm ci, production build and Chrome rendering took about 33 s
+  on the development laptop with Node and Chrome installed. This measured the
+  standalone dashboard only.
+- On [a clean Ubuntu runner](https://github.com/AdityaZulkarnaen/bara/actions/runs/51365507926),
+  `make setup`, `make up` and `make test` completed in 119 s. This covers Compose
+  startup and tests, excluding a full-resolution import and live API calls.
+- Added a journal audit for the 140 expected runs. Check the [VPS instructions](../deploy/vps/README.md)
+  before marking the 14-day reliability criterion complete.
