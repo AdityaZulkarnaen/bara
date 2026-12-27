@@ -6,6 +6,7 @@ from pathlib import Path
 import httpx
 import pytest
 from lakehouse.backfill import available, backfill, next_month
+from lakehouse.publish import plan
 from lakehouse.warehouse import warehouse
 from pydantic import SecretStr
 
@@ -57,6 +58,8 @@ def test_resume_month_after_bad_response(tmp_path: Path) -> None:
         with pytest.raises(ValueError, match="header"):
             backfill(tmp_path, table, MONTH, settings, client)
         assert not table.snapshots()
+        with pytest.raises(ValueError, match="incomplete"):
+            plan(tmp_path, MONTH, MONTH, {"MODIS_SP"}, settings.firms_bbox)
         assert backfill(tmp_path, table, MONTH, settings, client) == {"MODIS_SP": 15}
         assert backfill(tmp_path, table, MONTH, settings, client) == {"MODIS_SP": 0}
         assert len(table.snapshots()) == 1
@@ -67,3 +70,12 @@ def test_resume_month_after_bad_response(tmp_path: Path) -> None:
             "select status,count(*),sum(rows) from backfill_log group by status"
         ).fetchall() == [("committed", 7, 15)]
     assert all(key not in p.read_text() for p in tmp_path.rglob("*.csv.meta.json"))
+    (batch,) = plan(tmp_path, MONTH, MONTH, {"MODIS_SP"}, settings.firms_bbox)
+    assert batch.rows == 15 and len(batch.paths) == 7
+    with pytest.raises(ValueError, match="missing product"):
+        plan(tmp_path, MONTH, MONTH, {"MODIS_SP", "VIIRS_SNPP_SP"}, settings.firms_bbox)
+    with pytest.raises(ValueError, match="missing product"):
+        plan(tmp_path, MONTH, next_month(MONTH), {"MODIS_SP"}, settings.firms_bbox)
+    batch.paths[0].write_bytes(b"damaged")
+    with pytest.raises(ValueError, match="checksum"):
+        plan(tmp_path, MONTH, MONTH, {"MODIS_SP"}, settings.firms_bbox)

@@ -193,16 +193,23 @@ If other clients start using R2, stop Bara until usage can be reconciled.
 
 ### Iceberg on R2
 
-Use the same checkout as the budget ledger. Check status first. Select only a validated,
-bounded batch of FIRMS CSV files with sidecars. The example assumes that the archive
-directory contains just the January pilot. Every CSV below the specified path is read.
+Use the same checkout as the budget ledger. Check status first. The publisher reads
+the local backfill log and verifies the selected products, contiguous UTC windows,
+sidecars and CSV checksums for the whole range before opening R2. The first run below
+checks the range offline. Adding `--r2` publishes one Iceberg batch per month.
 
 ```bash
 uv run --locked --extra lakehouse python -m lakehouse.r2 status
-uv run --locked --extra lakehouse python -m lakehouse --r2 load data/lakehouse-archive/bronze/firms
+uv run --locked --extra lakehouse python -m lakehouse.publish --start 2015-01 --end 2015-12 --products MODIS_SP VIIRS_SNPP_SP
+uv run --locked --extra lakehouse python -m lakehouse.publish --start 2015-01 --end 2015-12 --products MODIS_SP VIIRS_SNPP_SP --r2
 uv run --locked --extra lakehouse python -m lakehouse --r2 snapshots
 uv run --locked --extra lakehouse python -m lakehouse --r2 report
 ```
+
+Both endpoints are inclusive. Split the range when the set of available products
+changes. If interrupted, repeat the command. The expected count includes files from
+earlier runs. Only new hashes contribute to the added count. Avoid using a recursive
+`load` on the archive directory, which can also contain failed responses.
 
 The flag selects a single local SQL catalog at `data/lakehouse-r2/<bucket>/catalog.sqlite`.
 Keep it backed up alongside the budget ledger while the writer is stopped. Never open the

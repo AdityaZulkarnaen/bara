@@ -144,7 +144,9 @@ def append(table: Table, paths: Iterable[Path]) -> int:
     for snapshot in table.snapshots():
         if snapshot.summary:
             seen.update(json.loads(snapshot.summary.get("bara.files", "[]")))
-    batch: list[dict[str, Any]] = []
+    # Convert each window before parsing the next. A busy month can contain hundreds
+    # of thousands of rows, and retaining all Python dictionaries dominates memory.
+    batches: list[pa.Table] = []
     pending: set[str] = set()
     inputs = [(path, json.loads(Path(f"{path}.meta.json").read_bytes())) for path in paths]
     for path, meta in sorted(inputs, key=lambda item: utc(item[1]["_fetched_at"])):
@@ -160,14 +162,19 @@ def append(table: Table, paths: Iterable[Path]) -> int:
         key = f"{meta['_source_product']}:{digest}"
         if key in seen or key in pending:
             continue
-        batch.extend(observations(path, content, meta))
+        rows = list(observations(path, content, meta))
+        if rows:
+            batches.append(pa.Table.from_pylist(rows, schema=COLUMNS))
+        del rows
         pending.add(key)
-    if batch:
+    if batches:
+        batch = pa.concat_tables(batches)
         table.append(
-            pa.Table.from_pylist(batch, schema=COLUMNS),
+            batch,
             snapshot_properties={"bara.files": json.dumps(sorted(pending))},
         )
-    return len(batch)
+        return len(batch)
+    return 0
 
 
 @contextmanager
