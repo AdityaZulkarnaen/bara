@@ -5,7 +5,7 @@ from pathlib import Path
 
 import httpx
 import pytest
-from lakehouse.backfill import available, backfill, next_month
+from lakehouse.backfill import available, backfill, backfill_range, next_month
 from lakehouse.publish import plan, verify
 from lakehouse.warehouse import warehouse
 from pydantic import SecretStr
@@ -86,3 +86,36 @@ def test_resume_month_after_bad_response(tmp_path: Path) -> None:
     batch.paths[0].write_bytes(b"damaged")
     with pytest.raises(ValueError, match="checksum"):
         plan(tmp_path, MONTH, MONTH, {"MODIS_SP"}, settings.firms_bbox)
+
+
+def test_noaa20_starts_in_april_and_range_replays(tmp_path: Path) -> None:
+    requests: list[str] = []
+
+    def respond(request: httpx.Request) -> httpx.Response:
+        requests.append(request.url.path)
+        if "data_availability" in request.url.path:
+            return httpx.Response(200, content=(FIXTURES / "data_availability.csv").read_bytes())
+        product = "MODIS" if "MODIS_SP" in request.url.path else "VIIRS_SNPP"
+        raw = (FIXTURES / f"{product}_SP_2015-01-01.csv").read_bytes()
+        return httpx.Response(200, content=raw.splitlines()[0] + b"\n")
+
+    settings = Settings(firms_map_key=SecretStr("offline-test"))
+    march, april = date(2018, 3, 1), date(2018, 4, 1)
+    with (
+        warehouse(tmp_path) as table,
+        HttpClient(
+            source="firms",
+            requests_per_minute=10,
+            transport=httpx.MockTransport(respond),
+            sleep=lambda _: None,
+        ) as client,
+    ):
+        args = (tmp_path, table, march, april, settings, client)
+        result = dict(backfill_range(*args))
+        assert set(result[march]) == {"MODIS_SP", "VIIRS_SNPP_SP"}
+        assert set(result[april]) == {*result[march], "VIIRS_NOAA20_SP"}
+        assert len(requests) == 1 + 7 * 2 + 6 * 3
+        requests.clear()
+        assert dict(backfill_range(*args)) == result
+        assert len(requests) == 1 and "data_availability" in requests[0]
+        assert not table.snapshots()

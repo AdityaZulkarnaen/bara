@@ -93,7 +93,7 @@ Goal: history at scale, revisions handled properly, everything on one spatial gr
       Confirm bucket privacy and shared catalog recovery before production migration.
 - [ ] Bronze moves to object storage; silver and gold become Iceberg tables. Postgres stays for
       serving and the API.
-- [x] [Resumable monthly SP import](RUNBOOK.md#import-one-archive-month) with `backfill_log`.
+- [x] [Resumable SP import](RUNBOOK.md#import-archive-months) by month or range with `backfill_log`.
 - [x] [2015 pilot](RUNBOOK.md#2015-archive-verification): 1,110,463 SP observations
       verified from R2 over 365 UTC dates. A full replay added zero rows.
 - [~] Backfill FIRMS SP for 2015 → present. Years from 2016 onward and the

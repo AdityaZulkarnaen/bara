@@ -133,7 +133,7 @@ snapshots during the pilot (ADR 0004). The `cell_day` view counts detections acr
 FIRMS bounding box including all source types. It has no Indonesian boundary or peat filter.
 The optional workflow runs the same replay tests on Linux without credentials.
 
-### Import one archive month
+### Import archive months
 
 Set `FIRMS_MAP_KEY` in the ignored `.env` and use a separate root for the monthly archive.
 Avoid mixing overlapping daily samples with multi-day files. They have different file hashes.
@@ -143,7 +143,15 @@ uv run --locked --extra lakehouse python -m lakehouse --root data/lakehouse-arch
 uv run --locked --extra lakehouse python -m lakehouse --root data/lakehouse-archive report
 ```
 
-Each run checks NASA FIRMS availability and selects products covering the whole UTC month.
+Use an inclusive range for longer runs, for example:
+
+```bash
+uv run --locked --extra lakehouse python -m lakehouse --root data/lakehouse-archive backfill 2016-01 --through 2019-12
+```
+
+Each run checks NASA FIRMS availability once and selects products covering each whole UTC
+month. This adds NOAA-20 starting in April 2018. The same rate limiter covers the range.
+If interrupted, repeat the command to reuse validated downloads. No R2 access is required.
 It requests up to five days at a time through the shared rate-limited client. The daily
 report includes all SP source classes. Product availability does not guarantee every
 satellite pass was observed.

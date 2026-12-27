@@ -6,6 +6,7 @@ import csv
 import io
 import json
 import sqlite3
+from collections.abc import Iterator
 from contextlib import closing
 from datetime import UTC, date, datetime, time, timedelta
 from pathlib import Path
@@ -45,15 +46,40 @@ def available(content: bytes, month: date) -> list[str]:
 def backfill(
     root: Path, table: Table, month: date, settings: Settings, client: HttpClient
 ) -> dict[str, int]:
-    """Checkpoint each validated download. Commit a product's windows together in Iceberg."""
-    if month.day != 1 or month.year < 2015:
-        raise ValueError("Expected a month starting January 2015 or later")
+    """Run an individual archive month."""
+    return next(backfill_range(root, table, month, month, settings, client))[1]
+
+
+def backfill_range(
+    root: Path, table: Table, start: date, end: date, settings: Settings, client: HttpClient
+) -> Iterator[tuple[date, dict[str, int]]]:
+    """Use one availability response and one rate limiter for the inclusive range."""
+    if start.day != 1 or end.day != 1 or start.year < 2015 or end < start:
+        raise ValueError("Expected an ordered range starting January 2015 or later")
     key = settings.firms_map_key.get_secret_value()
     if not key or key == "your-map-key-here":
         raise ValueError("Set FIRMS_MAP_KEY in .env")
     response = client.get(f"{AVAILABILITY}/{key}/all")
     _check(response, key)
-    products = available(response.content, month)
+    batches = []
+    month = start
+    while month <= end:
+        batches.append((month, available(response.content, month)))
+        month = next_month(month)
+    for month, products in batches:
+        yield month, _download(root, table, month, products, settings, client)
+
+
+def _download(
+    root: Path,
+    table: Table,
+    month: date,
+    products: list[str],
+    settings: Settings,
+    client: HttpClient,
+) -> dict[str, int]:
+    """Checkpoint each validated download. Commit a product's windows together in Iceberg."""
+    key = settings.firms_map_key.get_secret_value()
     writer = BronzeWriter(root / "bronze")
     counts = {}
     end = next_month(month)
