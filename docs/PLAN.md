@@ -89,7 +89,8 @@ Goal: history at scale, revisions handled properly, everything on one spatial gr
 
 - [x] [ADR 0004](adr/0004-iceberg-lakehouse-phase-2.md) for Iceberg evaluation.
 - [x] Local Iceberg, SQL catalog, monthly Parquet, DuckDB and as-of replay tests.
-- [ ] Verify a private R2 bucket and shared SQL catalog before migration.
+- [~] R2 Iceberg read/write verified with the budgeted adapter and local SQLite.
+      Confirm bucket privacy and shared catalog recovery before production migration.
 - [ ] Bronze moves to object storage; silver and gold become Iceberg tables. Postgres stays for
       serving and the API.
 - [x] [Resumable monthly SP import](RUNBOOK.md#import-one-archive-month) with `backfill_log`.

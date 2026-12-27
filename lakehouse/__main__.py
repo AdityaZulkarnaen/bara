@@ -14,6 +14,7 @@ from lakehouse.warehouse import DEFAULT_ROOT, append, query, utc, warehouse
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", type=Path, default=DEFAULT_ROOT)
+    parser.add_argument("--r2", action="store_true", help="use budgeted R2 for Iceberg only")
     commands = parser.add_subparsers(dest="command", required=True)
     load = commands.add_parser("load", help="read FIRMS CSVs with Bara sidecars")
     load.add_argument("directory", type=Path)
@@ -25,7 +26,11 @@ def main() -> None:
         "month", help="YYYY-MM", type=lambda value: date.fromisoformat(value + "-01")
     )
     args = parser.parse_args()
-    with warehouse(args.root) as table:
+    if args.r2 and args.command == "backfill":
+        parser.error("backfill locally first, then use --r2 load on the validated batch")
+    if args.r2 and args.root != DEFAULT_ROOT:
+        parser.error("R2 uses one fixed catalog per bucket")
+    with warehouse(args.root, r2=args.r2) as table:
         if args.command == "backfill":
             settings = get_settings()
             with HttpClient(

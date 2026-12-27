@@ -14,6 +14,7 @@ import h3.api.basic_int as h3
 import pyarrow as pa
 from filelock import FileLock
 from pyiceberg.catalog.sql import SqlCatalog
+from pyiceberg.exceptions import NoSuchTableError
 from pyiceberg.io.pyarrow import schema_to_pyarrow
 from pyiceberg.partitioning import PartitionField, PartitionSpec
 from pyiceberg.schema import Schema
@@ -32,6 +33,7 @@ from bara.contracts.firms import validate_archive, validate_file
 from bara.ingest.storage import sha256_hex
 
 DEFAULT_ROOT = Path("data/lakehouse")
+R2_ROOT = Path(__file__).resolve().parents[1] / "data" / "lakehouse-r2"
 TABLE = "silver.firms_observations"
 SCHEMA = Schema(
     NestedField(1, "acquired_at", TimestamptzType(), required=True),
@@ -61,7 +63,17 @@ MONTH = PartitionSpec(
 
 
 @contextmanager
-def warehouse(root: Path = DEFAULT_ROOT) -> Iterator[Table]:
+def warehouse(root: Path = DEFAULT_ROOT, *, r2: bool = False) -> Iterator[Table]:
+    options = {}
+    if r2:
+        from lakehouse.r2 import Settings, budget
+
+        settings = Settings()
+        settings.check()
+        if budget(settings.endpoint)["blocked"]:
+            raise RuntimeError("R2 budget exhausted")
+        root = R2_ROOT / settings.bucket
+        options["py-io-impl"] = "lakehouse.r2_io.BudgetFileIO"
     root = root.resolve()
     root.mkdir(parents=True, exist_ok=True)
     with FileLock(root / "writer.lock", timeout=1):
@@ -69,13 +81,20 @@ def warehouse(root: Path = DEFAULT_ROOT) -> Iterator[Table]:
         catalog = SqlCatalog(
             "bara",
             uri=f"sqlite:///{root.as_posix()}/catalog.sqlite",
-            warehouse=f"file://{root.as_posix()}/warehouse",
+            warehouse=f"s3://{settings.bucket}/warehouse"
+            if r2
+            else f"file://{root.as_posix()}/warehouse",
+            **options,
         )
         try:
             catalog.create_namespace_if_not_exists("silver")
-            yield catalog.create_table_if_not_exists(
-                TABLE, schema=SCHEMA, partition_spec=MONTH, properties={"format-version": "2"}
-            )
+            try:
+                table = catalog.load_table(TABLE)
+            except NoSuchTableError:
+                table = catalog.create_table(
+                    TABLE, schema=SCHEMA, partition_spec=MONTH, properties={"format-version": "2"}
+                )
+            yield table
         finally:
             catalog.engine.dispose()
 

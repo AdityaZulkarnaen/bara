@@ -190,3 +190,34 @@ The ledger at `data/r2-budget.sqlite` reserves operations and full upload sizes 
 transmission, including failed attempts. No automatic refunds or resets. Keep this file
 intact. An expired period requires a fresh verified baseline. Missing state blocks access.
 If other clients start using R2, stop Bara until usage can be reconciled.
+
+### Iceberg on R2
+
+Use the same checkout as the budget ledger. Check status first. Select only a validated,
+bounded batch of FIRMS CSV files with sidecars. The example assumes that the archive
+directory contains just the January pilot. Every CSV below the specified path is read.
+
+```bash
+uv run --locked --extra lakehouse python -m lakehouse.r2 status
+uv run --locked --extra lakehouse python -m lakehouse --r2 load data/lakehouse-archive/bronze/firms
+uv run --locked --extra lakehouse python -m lakehouse --r2 snapshots
+uv run --locked --extra lakehouse python -m lakehouse --r2 report
+```
+
+The flag selects a single local SQL catalog at `data/lakehouse-r2/<bucket>/catalog.sqlite`.
+Keep it backed up alongside the budget ledger while the writer is stopped. Never open the
+same bucket from a different checkout or recreate a lost catalog. The catalog tracks the
+current Iceberg metadata pointer. Bronze and backfill checkpoints stay local.
+
+Under `warehouse/silver/firms_observations/`, Iceberg metadata, manifests and Parquet
+are immutable R2 Standard objects. The adapter buffers each object in memory and uses
+the budgeted client for all transfers. Reopening and reading consumes Class B operations.
+Replaying committed hashes skips new writes. A failed commit can leave unreferenced
+objects, which still count against storage. Never delete them automatically or refund
+their budget. Check the ledger and restore access before retrying. Snapshot expiration,
+deletion and unattended archive downloads to R2 are disabled for this pilot.
+
+On 2026-12-27 the January 2015 archive produced one R2 snapshot with 5,363 observations.
+Reopening the catalog and querying the remote objects yielded 3,568 cell-day groups over
+31 dates. Replay added zero rows. The local ledger recorded 5 writes, 8 reads and
+187,957 uploaded bytes for the import, replay and verification combined.
