@@ -25,7 +25,7 @@ writing (December 2026).
 |---|---|
 | `VIIRS_SNPP_NRT`, `VIIRS_NOAA20_NRT`, `VIIRS_NOAA21_NRT` | Near-real-time, 375 m — main signal |
 | `MODIS_NRT` | Near-real-time, 1 km — longer history, coarser |
-| `VIIRS_SNPP_SP`, `VIIRS_NOAA20_SP`, `MODIS_SP` | Standard processing (archive) — replaces NRT later; Phase 2 backfill |
+| `VIIRS_SNPP_SP`, `VIIRS_NOAA20_SP`, `VIIRS_NOAA21_SP`, `MODIS_SP` | Standard processing (archive) — consult data availability for each product |
 
 **Indonesia bounding box:** `94.7,-11.2,141.1,6.3` (west, south, east, north). Filter to the
 national boundary after load — the box also covers parts of Malaysia, Brunei, Timor-Leste,
@@ -35,6 +35,9 @@ Papua New Guinea and the Philippines.
 satellite, instrument, confidence, version, bright_ti5, frp, daynight`
 **Columns (MODIS):** `latitude, longitude, brightness, scan, track, acq_date, acq_time,
 satellite, instrument, confidence, version, bright_t31, frp, daynight`
+
+Both SP samples from the NASA FIRMS area API for 2015-01-01 (MODIS and S-NPP)
+also contain `type`. The original CSVs are in `tests/fixtures/firms/`.
 
 **Quirks**
 - `acq_time` is `HHMM` in UTC, often without a leading zero (`515` = 05:15). Parse carefully.
