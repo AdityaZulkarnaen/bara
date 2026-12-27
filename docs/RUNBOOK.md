@@ -108,3 +108,26 @@ secrets). 3. Restart services. 4. Revoke the old key. Never commit `.env`.
 
 Nightly `pg_dump` of the serving database and the Iceberg catalog to MinIO plus one off-site
 copy. Test a restore once a month.
+## Local Phase 2 pilot
+
+Run from the repo root with Python 3.12. Use a separate working directory for the catalog
+and data via `--root` before the subcommand (default `data/lakehouse`). Pass only Bara FIRMS
+bronze directories with matching CSV metadata sidecars. Bound each load to a small batch.
+
+```bash
+uv run --locked --extra lakehouse python -m pytest -q lakehouse/tests
+uv run --locked --extra lakehouse python -m lakehouse load data/bronze/firms
+uv run --locked --extra lakehouse python -m lakehouse snapshots
+uv run --locked --extra lakehouse python -m lakehouse report
+```
+
+`report --as-of 2026-12-27T08:00:00Z` selects the latest commit at or before the given UTC
+instant. Substitute a timestamp from your own snapshots. This is warehouse commit time.
+For event-time analysis also restrict observations by `fetched_at` before ranking versions.
+An earlier date than the first snapshot fails explicitly.
+
+Treat the pilot directory as single-writer state. Keep the SQLite catalog, metadata and
+Parquet together at the original absolute path. Pause writers before backup. Never expire
+snapshots during the pilot (ADR 0004). The `cell_day` view counts detections across the
+FIRMS bounding box including all source types. It has no Indonesian boundary or peat filter.
+The optional workflow runs the same replay tests on Linux without credentials.

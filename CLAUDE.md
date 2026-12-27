@@ -20,8 +20,9 @@ Every decision should be explainable in an interview.
 
 ## Current phase
 
-Phase 1 — Foundation. Do not add Iceberg, Redpanda, Spark or ML code until Phase 1's exit
-criteria in `docs/PLAN.md` are all met. Scope creep is the main risk of this project.
+Phase 1 remains in production during the reliability run. Isolated Phase 2 lakehouse work
+is approved in parallel (see `docs/PLAN.md`). Keep optional dependencies off the VPS.
+Later phases remain gated.
 
 ## Rules
 
