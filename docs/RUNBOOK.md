@@ -281,3 +281,37 @@ The uploaded Iceberg objects used 0.36% of the 8 GB application ceiling. Raw CSV
 and the SQLite catalog remain local. September and October contributed 68% of rows.
 Use actual monthly volumes for the next batches, especially as more satellites
 become available. The ledger measures client reservations, not the account invoice.
+
+### 2016–2019 archive verification
+
+On 2026-12-27 the local archive added 770 validated NASA FIRMS CSVs
+(144,446,052 bytes). Iceberg readback matched every source file and row identity.
+All 1,461 UTC dates had observations, including 2016-02-29. This measures date
+coverage, without establishing completeness of every satellite pass.
+
+| Year | MODIS | VIIRS S-NPP | VIIRS NOAA-20 | Total | UTC dates |
+|---|---:|---:|---:|---:|---:|
+| 2016 | 32,020 | 152,241 | unavailable | 184,261 | 366 |
+| 2017 | 22,101 | 107,458 | unavailable | 129,559 | 365 |
+| 2018 | 44,555 | 218,200 | 204,684 | 467,439 | 365 |
+| 2019 | 98,749 | 471,884 | 473,333 | 1,043,966 | 365 |
+
+Use the publication command above with `--r2 --verify` for each range below.
+For the first three ranges use `--products MODIS_SP VIIRS_SNPP_SP`. Add
+`VIIRS_NOAA20_SP` from 2018-04 onward. A change in product coverage affects
+cross-year comparisons. Counts include all thermal source classes in the bounding
+box and can include multiple observations of the same location.
+
+| Inclusive range | Class A | Class B | Bytes reserved |
+|---|---:|---:|---:|
+| 2016-01 to 2016-12 | 48 | 74 | 5,890,730 |
+| 2017-01 to 2017-12 | 48 | 74 | 4,686,757 |
+| 2018-01 to 2018-03 | 12 | 20 | 833,374 |
+| 2018-04 to 2018-12 | 36 | 56 | 13,677,389 |
+| 2019-01 to 2019-06 | 24 | 38 | 3,662,895 |
+| 2019-07 to 2019-12 | 24 | 38 | 25,327,234 |
+| Replay 48 months in one catalog session | 0 | 1 | 0 |
+| **Total** | **192** | **301** | **54,078,379** |
+
+Replay added zero rows. The archive remained at 60 snapshots with 2,935,688
+observations for 2015–2019. All operation counts are local R2 ledger deltas.

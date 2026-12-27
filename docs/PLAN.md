@@ -96,7 +96,9 @@ Goal: history at scale, revisions handled properly, everything on one spatial gr
 - [x] [Resumable SP import](RUNBOOK.md#import-archive-months) by month or range with `backfill_log`.
 - [x] [2015 pilot](RUNBOOK.md#2015-archive-verification): 1,110,463 SP observations
       verified from R2 over 365 UTC dates. A full replay added zero rows.
-- [~] Backfill FIRMS SP for 2015 → present. Years from 2016 onward and the
+- [x] [2016–2019 archive](RUNBOOK.md#20162019-archive-verification): 48 monthly
+      snapshots and 1,825,225 verified rows, including NOAA-20 from April 2018.
+- [~] Backfill FIRMS SP for 2015 → present. Years from 2020 onward and the
       national boundary filter are pending.
 - [~] NRT → SP reconciliation: exact keys keep both versions and prefer SP via `is_current`.
       Shifted matches and a report of changed or disappeared NRT detections remain open.
