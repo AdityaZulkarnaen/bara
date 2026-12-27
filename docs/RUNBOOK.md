@@ -234,3 +234,42 @@ On 2026-12-27 the January 2015 archive produced one R2 snapshot with 5,363 obser
 Reopening the catalog and querying the remote objects yielded 3,568 cell-day groups over
 31 dates. Replay added zero rows. The local ledger recorded 5 writes, 8 reads and
 187,957 uploaded bytes for the import, replay and verification combined.
+
+### 2015 archive verification
+
+On 2026-12-27, the full-year run verified 1,110,463 NASA FIRMS observations across
+365 UTC dates. The 158 committed CSVs used 87,215,977 bytes locally. The results
+cover the entire requested bounding box and all source classes. They include
+observations outside Indonesia and multiple observations of the same event.
+
+| 2015 | MODIS SP | VIIRS S-NPP SP | Total |
+|---|---:|---:|---:|
+| Jan | 966 | 4,397 | 5,363 |
+| Feb | 1,884 | 9,606 | 11,490 |
+| Mar | 2,741 | 13,102 | 15,843 |
+| Apr | 2,179 | 8,807 | 10,986 |
+| May | 2,348 | 9,446 | 11,794 |
+| Jun | 3,608 | 15,377 | 18,985 |
+| Jul | 11,387 | 47,855 | 59,242 |
+| Aug | 27,301 | 124,168 | 151,469 |
+| Sep | 65,531 | 302,058 | 367,589 |
+| Oct | 59,213 | 329,014 | 388,227 |
+| Nov | 8,538 | 42,603 | 51,141 |
+| Dec | 3,504 | 14,830 | 18,334 |
+| **Year** | **189,200** | **921,263** | **1,110,463** |
+
+The local R2 ledger measured the following increments, excluding the earlier
+connectivity check. The first half was verified before the full-year verification.
+
+| Operation | Class A | Class B | Bytes reserved |
+|---|---:|---:|---:|
+| January pilot | 5 | 8 | 187,957 |
+| Publish February–June, verify January–June | 20 | 34 | 2,100,401 |
+| Publish July–December, verify all 12 months | 24 | 50 | 26,777,057 |
+| Replay all 12 months, zero new rows | 0 | 1 | 0 |
+| **Total** | **49** | **93** | **29,065,415** |
+
+The uploaded Iceberg objects used 0.36% of the 8 GB application ceiling. Raw CSVs
+and the SQLite catalog remain local. September and October contributed 68% of rows.
+Use actual monthly volumes for the next batches, especially as more satellites
+become available. The ledger measures client reservations, not the account invoice.
