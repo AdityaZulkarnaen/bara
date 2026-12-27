@@ -158,3 +158,35 @@ retrying. An invalid new response stays in bronze without a checkpoint.
 Local verification on 2026-12-27 used 14 windows for January 2015. MODIS contributed 966
 rows and VIIRS S-NPP 4,397. DuckDB returned 3,568 cell-day groups across 31 UTC dates.
 Replaying the month added zero rows and left the two snapshots unchanged.
+
+### R2 Standard safeguards
+
+The local pilot stays offline. For future R2 reads and writes, use only
+`lakehouse.r2.R2(Settings())` and its single-object `get` and `put` methods.
+Direct PyIceberg S3 access, another checkout, a VPS, dashboard activity and third-party
+clients bypass this ledger. Use a private Standard bucket, no lifecycle transitions to
+Infrequent Access, and one checkout as the sole R2 client. Keep credentials out of Git.
+
+The client stops at 800,000 Class A operations, 8,000,000 Class B operations or
+8,000,000,000 bytes. These are 80% of the [Standard allowances](https://developers.cloudflare.com/r2/pricing/).
+Storage uses a conservative byte ceiling instead of averaging daily peaks. The allowance
+is shared across the account. This application control cannot guarantee a zero invoice.
+
+Copy the four R2 settings from `.env.example` into `.env`. Use the account S3 endpoint
+without a trailing slash and a bucket-scoped key. Both commands below are offline.
+
+```bash
+uv run --locked --extra lakehouse python -m lakehouse.r2 status
+uv run --locked --extra lakehouse python -m lakehouse.r2 init --until <UTC-period-end> --class-a <A> --class-b <B> --storage-bytes <bytes>
+```
+
+Replace placeholders with the actual billing end (ISO 8601 with UTC offset), upper
+bounds for account-wide operations already used in this period, and the highest
+account-wide stored byte count so far this period, including retained objects.
+Include any allowance needed for reporting delays or other users. If unsure, leave
+access blocked. Never assume zero or use an estimated calendar reset date.
+
+The ledger at `data/r2-budget.sqlite` reserves operations and full upload sizes before
+transmission, including failed attempts. No automatic refunds or resets. Keep this file
+intact. An expired period requires a fresh verified baseline. Missing state blocks access.
+If other clients start using R2, stop Bara until usage can be reconciled.

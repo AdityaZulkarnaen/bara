@@ -19,6 +19,7 @@ dependencies = [
 
 [project.optional-dependencies]
 lakehouse = [
+    "botocore>=1.36,<2",
     "duckdb>=1.4,<2",
     "filelock>=3.16",
     "h3>=4.2,<5",
