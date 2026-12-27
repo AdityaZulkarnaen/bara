@@ -108,6 +108,7 @@ secrets). 3. Restart services. 4. Revoke the old key. Never commit `.env`.
 
 Nightly `pg_dump` of the serving database and the Iceberg catalog to MinIO plus one off-site
 copy. Test a restore once a month.
+
 ## Local Phase 2 pilot
 
 Run from the repo root with Python 3.12. Use a separate working directory for the catalog
@@ -131,3 +132,29 @@ Parquet together at the original absolute path. Pause writers before backup. Nev
 snapshots during the pilot (ADR 0004). The `cell_day` view counts detections across the
 FIRMS bounding box including all source types. It has no Indonesian boundary or peat filter.
 The optional workflow runs the same replay tests on Linux without credentials.
+
+### Import one archive month
+
+Set `FIRMS_MAP_KEY` in the ignored `.env` and use a separate root for the monthly archive.
+Avoid mixing overlapping daily samples with multi-day files. They have different file hashes.
+
+```bash
+uv run --locked --extra lakehouse python -m lakehouse --root data/lakehouse-archive backfill 2015-01
+uv run --locked --extra lakehouse python -m lakehouse --root data/lakehouse-archive report
+```
+
+Each run checks NASA FIRMS availability and selects products covering the whole UTC month.
+It requests up to five days at a time through the shared rate-limited client. The daily
+report includes all SP source classes. Product availability does not guarantee every
+satellite pass was observed.
+
+After interruption, repeat the same command. A validated window in
+`data/lakehouse-archive/backfill.sqlite` (`backfill_log`) is `ready` until the product's
+month is appended, then `committed`. Missing checkpoints are fetched again. If Iceberg
+committed before a crash, the replay checks snapshot hashes. Retain the bronze directory
+and ledger with the catalog. For damaged cached files, restore the original backup before
+retrying. An invalid new response stays in bronze without a checkpoint.
+
+Local verification on 2026-12-27 used 14 windows for January 2015. MODIS contributed 966
+rows and VIIRS S-NPP 4,397. DuckDB returned 3,568 cell-day groups across 31 UTC dates.
+Replaying the month added zero rows and left the two snapshots unchanged.

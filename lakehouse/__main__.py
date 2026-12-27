@@ -2,9 +2,12 @@
 
 import argparse
 import json
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from pathlib import Path
 
+from bara.config import get_settings
+from bara.ingest.http import HttpClient
+from lakehouse.backfill import backfill
 from lakehouse.warehouse import DEFAULT_ROOT, append, query, utc, warehouse
 
 
@@ -17,9 +20,21 @@ def main() -> None:
     report = commands.add_parser("report")
     report.add_argument("--as-of", type=utc, help="Iceberg commit time, including UTC offset")
     commands.add_parser("snapshots")
+    archive = commands.add_parser("backfill", help="download one SP archive month")
+    archive.add_argument(
+        "month", help="YYYY-MM", type=lambda value: date.fromisoformat(value + "-01")
+    )
     args = parser.parse_args()
     with warehouse(args.root) as table:
-        if args.command == "load":
+        if args.command == "backfill":
+            settings = get_settings()
+            with HttpClient(
+                source="firms",
+                requests_per_minute=settings.firms_max_requests_per_minute,
+                secrets=[settings.firms_map_key.get_secret_value()],
+            ) as client:
+                print(json.dumps(backfill(args.root, table, args.month, settings, client)))
+        elif args.command == "load":
             files = sorted(args.directory.rglob("*.csv"))
             if not files:
                 parser.error("no CSV files found")

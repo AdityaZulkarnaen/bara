@@ -54,7 +54,7 @@ flowchart LR
 
 | Layer | Phase 1 | Phase 2+ | Rule |
 |---|---|---|---|
-| Bronze | Local files in `data/bronze/` | MinIO (S3) | Immutable, raw bytes + metadata |
+| Bronze | Local files in `data/bronze/` | Private object storage after local pilot | Immutable, raw bytes + metadata |
 | Raw | Postgres schema `raw` | Iceberg tables | Contract-passing records, typed, not transformed (ADR 0008) |
 | Silver | Postgres schema `silver` | Iceberg tables | Typed, UTC, deduped, all versions kept |
 | Gold | Postgres schema `gold` | Iceberg + Postgres serving copy | Business-ready facts and features |
@@ -73,7 +73,7 @@ Every tool must answer "why not just Postgres?". If it can't, it doesn't go in.
 | systemd | 1 | Low-memory VPS scheduling and failure reporting |
 | Supabase, Vercel, Next.js and Leaflet | 1 | Public district map with the source database isolated on the VPS |
 | H3 | 2 | One grid to join points, polygons and rasters of different resolutions (ADR 0003) |
-| MinIO + Iceberg | 2 | Years of history cheaply; time travel for "as-of" queries; schema evolution (ADR 0004) |
+| Iceberg | 2 | Monthly Parquet partitions, snapshot queries and schema evolution (ADR 0004) |
 | DuckDB | 2 | Fast local analytics over Iceberg/Parquet without a cluster |
 | Redpanda | 3 | Replayable log of detections; decouples polling from consumers (ADR 0005) |
 | FastAPI + WebSocket | 3 | Live map and public API; reuses Socket.IO experience |
@@ -99,5 +99,8 @@ depend on contract-passing assets, so failures skip downstream instead of pollut
 - Phase 1: Docker Compose and Dagster locally, GitHub Actions for CI, native
   Postgres 18 + PostGIS with systemd on the 908 MiB VPS. Keep Dagster schedules
   disabled against that database to avoid duplicate ingestion.
+- Phase 2 pilot: optional Python extra, local SQLite catalog, Iceberg observations and
+  DuckDB views. See [local runbook](RUNBOOK.md#local-phase-2-pilot). The production VPS
+  continues running Phase 1 independently.
 - Phase 3+: VPS required for always-on streaming. Caddy for HTTPS, nightly backups of Postgres
   and the Iceberg catalog.

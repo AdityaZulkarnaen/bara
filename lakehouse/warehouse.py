@@ -87,7 +87,7 @@ def utc(value: str) -> datetime:
     return instant.astimezone(UTC)
 
 
-def _rows(path: Path, content: bytes, meta: dict[str, Any]) -> Iterator[dict[str, Any]]:
+def observations(path: Path, content: bytes, meta: dict[str, Any]) -> Iterator[dict[str, Any]]:
     product = meta["_source_product"]
     fetched = utc(meta["_fetched_at"])
     start, end = utc(meta["window_start"]), utc(meta["window_end"])
@@ -141,7 +141,7 @@ def append(table: Table, paths: Iterable[Path]) -> int:
         key = f"{meta['_source_product']}:{digest}"
         if key in seen or key in pending:
             continue
-        batch.extend(_rows(path, content, meta))
+        batch.extend(observations(path, content, meta))
         pending.add(key)
     if batch:
         table.append(

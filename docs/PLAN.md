@@ -92,10 +92,11 @@ Goal: history at scale, revisions handled properly, everything on one spatial gr
 - [ ] Verify a private R2 bucket and shared SQL catalog before migration.
 - [ ] Bronze moves to object storage; silver and gold become Iceberg tables. Postgres stays for
       serving and the API.
-- [ ] Backfill FIRMS standard-processing (SP) archive for 2015 → present for Indonesia,
-      resumable by month, with progress in `backfill_log`.
-- [~] NRT → SP reconciliation: exact keys keep both versions and prefer SP. Still need shifted matches,
-      `is_current` flag; report of how many NRT detections changed or disappeared.
+- [x] [Resumable monthly SP import](RUNBOOK.md#import-one-archive-month) with `backfill_log`.
+- [~] Backfill FIRMS SP for 2015 → present. January 2015 verified locally for the bounding
+      box. Remaining months and the national boundary filter are pending.
+- [~] NRT → SP reconciliation: exact keys keep both versions and prefer SP via `is_current`.
+      Shifted matches and a report of changed or disappeared NRT detections remain open.
 - [~] H3 resolution 7 for detection points done. Polygon coverage still pending.
 - [ ] Peatland layer (licence permitting) joined to cells.
 - [ ] `fct_cell_day` — one row per H3 cell per day: hotspots, max FRP, peat share,

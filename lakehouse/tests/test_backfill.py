@@ -1,0 +1,69 @@
+import sqlite3
+from contextlib import closing
+from datetime import date
+from pathlib import Path
+
+import httpx
+import pytest
+from lakehouse.backfill import available, backfill, next_month
+from lakehouse.warehouse import warehouse
+from pydantic import SecretStr
+
+from bara.config import Settings
+from bara.ingest.http import HttpClient
+
+FIXTURES = Path("tests/fixtures/firms")
+MONTH = date(2015, 1, 1)
+
+
+def test_availability_respects_product_ranges() -> None:
+    content = (FIXTURES / "data_availability.csv").read_bytes()
+    assert available(content, MONTH) == ["MODIS_SP", "VIIRS_SNPP_SP"]
+    assert len(available(content, date(2023, 3, 1))) == 4
+    assert available(content, date(2026, 10, 1)) == ["MODIS_SP"]
+    with pytest.raises(ValueError, match="No complete"):
+        available(content, date(2026, 11, 1))
+    assert next_month(date(2024, 2, 1)) == date(2024, 3, 1)
+    assert next_month(date(2025, 12, 1)) == date(2026, 1, 1)
+
+
+def test_resume_month_after_bad_response(tmp_path: Path) -> None:
+    calls = []
+    key = "dummy-for-redaction"
+    sample = (FIXTURES / "MODIS_SP_2015-01-01.csv").read_bytes()
+
+    def respond(request: httpx.Request) -> httpx.Response:
+        if "data_availability" in request.url.path:
+            return httpx.Response(
+                200, content=b"data_id,min_date,max_date\nMODIS_SP,2000-11-01,2015-01-31\n"
+            )
+        calls.append(request.url.path.split("/")[-1])
+        if len(calls) == 2:
+            return httpx.Response(200, content=b"not a CSV")
+        body = sample if calls[-1] == "2015-01-01" else sample.splitlines()[0] + b"\n"
+        return httpx.Response(200, content=body)
+
+    settings = Settings(firms_map_key=SecretStr(key))
+    with (
+        warehouse(tmp_path) as table,
+        HttpClient(
+            source="firms",
+            requests_per_minute=10,
+            secrets=[key],
+            transport=httpx.MockTransport(respond),
+            sleep=lambda _: None,
+        ) as client,
+    ):
+        with pytest.raises(ValueError, match="header"):
+            backfill(tmp_path, table, MONTH, settings, client)
+        assert not table.snapshots()
+        assert backfill(tmp_path, table, MONTH, settings, client) == {"MODIS_SP": 15}
+        assert backfill(tmp_path, table, MONTH, settings, client) == {"MODIS_SP": 0}
+        assert len(table.snapshots()) == 1
+        assert len(calls) == 8 and calls.count("2015-01-01") == 1
+        assert calls.count("2015-01-06") == 2 and calls[-1] == "2015-01-31"
+    with closing(sqlite3.connect(tmp_path / "backfill.sqlite")) as log:
+        assert log.execute(
+            "select status,count(*),sum(rows) from backfill_log group by status"
+        ).fetchall() == [("committed", 7, 15)]
+    assert all(key not in p.read_text() for p in tmp_path.rglob("*.csv.meta.json"))
