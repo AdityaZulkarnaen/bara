@@ -201,7 +201,7 @@ checks the range offline. Adding `--r2` publishes one Iceberg batch per month.
 ```bash
 uv run --locked --extra lakehouse python -m lakehouse.r2 status
 uv run --locked --extra lakehouse python -m lakehouse.publish --start 2015-01 --end 2015-12 --products MODIS_SP VIIRS_SNPP_SP
-uv run --locked --extra lakehouse python -m lakehouse.publish --start 2015-01 --end 2015-12 --products MODIS_SP VIIRS_SNPP_SP --r2
+uv run --locked --extra lakehouse python -m lakehouse.publish --start 2015-01 --end 2015-12 --products MODIS_SP VIIRS_SNPP_SP --r2 --verify
 uv run --locked --extra lakehouse python -m lakehouse --r2 snapshots
 uv run --locked --extra lakehouse python -m lakehouse --r2 report
 ```
@@ -210,6 +210,12 @@ Both endpoints are inclusive. Split the range when the set of available products
 changes. If interrupted, repeat the command. The expected count includes files from
 earlier runs. Only new hashes contribute to the added count. Avoid using a recursive
 `load` on the archive directory, which can also contain failed responses.
+
+`--verify` adds one readback scan of the selected product and month range. For each
+nonempty source file, it compares the SHA-256 identifier and requires the exact set
+of original row numbers 1 through N, each seen once. Additional files in this range
+fail verification. Empty windows are covered by the local log. This scan consumes
+Class B operations. Keep verification ranges bounded to fit local disk and memory.
 
 The flag selects a single local SQL catalog at `data/lakehouse-r2/<bucket>/catalog.sqlite`.
 Keep it backed up alongside the budget ledger while the writer is stopped. Never open the

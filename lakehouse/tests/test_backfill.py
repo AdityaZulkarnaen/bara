@@ -6,7 +6,7 @@ from pathlib import Path
 import httpx
 import pytest
 from lakehouse.backfill import available, backfill, next_month
-from lakehouse.publish import plan
+from lakehouse.publish import plan, verify
 from lakehouse.warehouse import warehouse
 from pydantic import SecretStr
 
@@ -72,6 +72,13 @@ def test_resume_month_after_bad_response(tmp_path: Path) -> None:
     assert all(key not in p.read_text() for p in tmp_path.rglob("*.csv.meta.json"))
     (batch,) = plan(tmp_path, MONTH, MONTH, {"MODIS_SP"}, settings.firms_bbox)
     assert batch.rows == 15 and len(batch.paths) == 7
+    with warehouse(tmp_path) as table:
+        assert verify(table, [batch], {"MODIS_SP"}) == {
+            "verified_rows": 15,
+            "days_with_observations": 1,
+        }
+        with pytest.raises(ValueError, match="identity mismatch"):
+            verify(table, [batch], {"VIIRS_SNPP_SP"})
     with pytest.raises(ValueError, match="missing product"):
         plan(tmp_path, MONTH, MONTH, {"MODIS_SP", "VIIRS_SNPP_SP"}, settings.firms_bbox)
     with pytest.raises(ValueError, match="missing product"):

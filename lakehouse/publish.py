@@ -10,6 +10,10 @@ from dataclasses import dataclass
 from datetime import UTC, date, datetime, time
 from pathlib import Path
 
+import duckdb
+from pyiceberg.expressions import And, GreaterThanOrEqual, In, LessThan
+from pyiceberg.table import Table
+
 from bara.config import get_settings
 from bara.contracts.firms import ARCHIVE_SATELLITES
 from bara.ingest.storage import sha256_hex
@@ -85,6 +89,49 @@ def plan(root: Path, start: date, end: date, products: set[str], bbox: str) -> l
     return result
 
 
+def verify(table: Table, months: list[Month], products: set[str]) -> dict[str, int]:
+    """Check all source row identities in one scan of the selected SP partitions."""
+    expected = {}
+    for month in months:
+        for path in month.paths:
+            meta = json.loads(Path(f"{path}.meta.json").read_bytes())
+            count = meta["row_count"]
+            if count:
+                key = (meta["_source_product"], meta["_file_sha256"])
+                if key in expected:
+                    raise ValueError("duplicate nonempty source file")
+                expected[key] = (count, count, 1, count)
+    start = datetime.combine(months[0].start, time.min, UTC)
+    end = datetime.combine(next_month(months[-1].start), time.min, UTC)
+    scan = table.scan(
+        row_filter=And(
+            GreaterThanOrEqual("acquired_at", start),
+            LessThan("acquired_at", end),
+            In("source_product", products),
+        ),
+        selected_fields=("source_product", "file_sha256", "row_number", "acquired_at"),
+    )
+    with duckdb.connect(config={"threads": 2, "memory_limit": "512MB"}) as db:
+        db.execute("SET TimeZone = 'UTC'")
+        db.register("observations", scan.to_arrow_batch_reader())
+        db.execute("create temp table sample as select * from observations")
+        rows = db.execute("""
+            select source_product, file_sha256, count(*), count(distinct row_number),
+                   min(row_number), max(row_number)
+            from sample group by source_product, file_sha256
+        """).fetchall()
+        actual = {
+            (p, digest): (count, distinct, first, last)
+            for p, digest, count, distinct, first, last in rows
+        }
+        if actual != expected:
+            raise ValueError("source file or row identity mismatch in Iceberg")
+        count, days = db.execute(
+            "select count(*), count(distinct acquired_at::date) from sample"
+        ).fetchone()
+        return {"verified_rows": count, "days_with_observations": days}
+
+
 def parse_month(value: str) -> date:
     return date.fromisoformat(value + "-01")
 
@@ -98,7 +145,12 @@ def main() -> None:
     parser.add_argument(
         "--r2", action="store_true", help="publish after local checks (default dry run)"
     )
+    parser.add_argument(
+        "--verify", action="store_true", help="read the selected data back after publishing"
+    )
     args = parser.parse_args()
+    if args.verify and not args.r2:
+        parser.error("--verify requires --r2")
     months = plan(args.root, args.start, args.end, set(args.products), get_settings().firms_bbox)
     print(
         json.dumps(
@@ -122,6 +174,8 @@ def main() -> None:
                 json.dumps({"month": str(month.start)[:7], "expected": month.rows, "added": added}),
                 flush=True,
             )
+        if args.verify:
+            print(json.dumps(verify(table, months, set(args.products))), flush=True)
     after = budget(endpoint)["used_upper_bound"]
     print(json.dumps({"reserved": {k: after[k] - v for k, v in before.items()}}))
 
