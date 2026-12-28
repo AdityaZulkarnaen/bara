@@ -340,3 +340,40 @@ each calendar year with `--products MODIS_SP VIIRS_SNPP_SP VIIRS_NOAA20_SP`.
 | **Total** | **144** | **223** | **23,844,991** |
 
 Replay left the archive at 96 snapshots and 3,517,613 observations for 2015–2022.
+
+### 2023–2026 archive verification
+
+The 2026-12-28 NASA FIRMS availability response listed NOAA-21 SP from March 2023,
+all three VIIRS SP products through September 2026 and MODIS SP through October 2026.
+The October snapshot is partial across products. When VIIRS becomes available, rerun
+the October backfill with all available products and verify the expanded product set.
+
+| Year | MODIS | S-NPP | NOAA-20 | NOAA-21 | Total | UTC dates |
+|---|---:|---:|---:|---:|---:|---:|
+| 2023 | 57,133 | 272,546 | 270,323 | 265,966 | 865,968 | 365 |
+| 2024 | 27,275 | 120,809 | 134,027 | 132,079 | 414,190 | 366 |
+| 2025 | 20,090 | 108,482 | 107,166 | 105,519 | 341,257 | 365 |
+| 2026 through October | 143,075 | 426,476 | 440,071 | 441,200 | 1,450,822 | 304 |
+
+Use `backfill 2023-01 --through 2026-10` with the local archive root. For readback
+use the publication command with the following inclusive ranges and `--r2 --verify`.
+Use MODIS, S-NPP and NOAA-20 in the first range, add NOAA-21 for March 2023 through
+September 2026, then select only MODIS for October 2026 with this availability feed.
+
+| Batch | Class A | Class B | Bytes reserved |
+|---|---:|---:|---:|
+| January–February 2023 | 8 | 14 | 790,458 |
+| March–December 2023 | 40 | 62 | 26,073,437 |
+| 2024 | 48 | 74 | 15,364,159 |
+| 2025 | 48 | 74 | 13,782,987 |
+| January–August 2026 | 32 | 50 | 20,880,098 |
+| September 2026 | 4 | 8 | 17,189,724 |
+| October 2026 | 4 | 8 | 1,298,332 |
+| Replay all 46 months | 0 | 1 | 0 |
+| **Total** | **184** | **291** | **95,379,195** |
+
+The 1,178 CSVs (245,061,215 bytes locally) yielded 3,072,237 verified observations.
+Replay added zero rows. The 2015–2026 archive remained at **6,589,850 observations**
+in 142 snapshots from 2,817 committed files. The figures cover the FIRMS bounding
+box and all source classes. Apply the Indonesia boundary and account for satellite
+coverage before comparing years. Raw files and the SQLite catalog remain local.

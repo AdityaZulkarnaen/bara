@@ -4,6 +4,12 @@
 
 Phase 1.5 is live. The 14-day reliability check is in progress.
 
+The separate [Phase 2 archive](docs/RUNBOOK.md#20232026-archive-verification) holds
+**6,589,850 NASA FIRMS observations** in 142 monthly Iceberg snapshots on Cloudflare R2.
+It spans January 2015 through October 2026. The final month contains MODIS only.
+These counts include all source classes and locations in the regional bounding box.
+The live dashboard still uses the Phase 1 pipeline.
+
 Bara collects satellite fire detections (NASA FIRMS) and weather forecasts (BMKG) every day,
 keeps their full history — which the sources themselves do not — and turns them into tested,
 query-ready tables, maps and (later) next-day fire-risk scores on an H3 grid.
@@ -62,9 +68,9 @@ and [VPS operations](deploy/vps/README.md).
 
 ## Stack
 
-| Phase 1 | Later phases |
-|---|---|
-| Python, Postgres + PostGIS, dbt, Dagster, systemd, Next.js, Leaflet, Supabase, Vercel, GitHub Actions | H3, MinIO + Iceberg, DuckDB, Redpanda, FastAPI, LightGBM |
+| Phase 1 | Phase 2 archive | Planned |
+|---|---|---|
+| Python, Postgres + PostGIS, dbt, Dagster, systemd, Next.js, Leaflet, Supabase, Vercel, GitHub Actions | H3, Iceberg, Parquet, DuckDB, Cloudflare R2, SQLite catalog | Redpanda, FastAPI, LightGBM |
 
 ## Run the full pipeline locally
 

@@ -100,8 +100,10 @@ Goal: history at scale, revisions handled properly, everything on one spatial gr
       snapshots and 1,825,225 verified rows, including NOAA-20 from April 2018.
 - [x] [2020–2022 archive](RUNBOOK.md#20202022-archive-verification): 36 monthly
       snapshots, 581,925 verified rows, zero new rows on replay.
-- [~] Backfill FIRMS SP for 2015 → present. Years from 2023 onward and the
-      national boundary filter are pending.
+- [x] [2023–2026 archive](RUNBOOK.md#20232026-archive-verification): 46 months,
+      3,072,237 verified rows. VIIRS through September 2026, MODIS through October.
+- [~] The regional SP backfill covers all complete months available on 2026-12-28.
+      Apply the national boundary filter and ingest later releases as they become available.
 - [~] NRT → SP reconciliation: exact keys keep both versions and prefer SP via `is_current`.
       Shifted matches and a report of changed or disappeared NRT detections remain open.
 - [~] H3 resolution 7 for detection points done. Polygon coverage still pending.
