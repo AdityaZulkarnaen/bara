@@ -1,12 +1,13 @@
 # Build Plan — Bara
 
-Five phases. Each phase ends in something complete that can go on a CV and be demoed. Never
-start a phase before the previous phase's exit criteria are met.
+Five phases. Each phase ends in something complete that can go on a CV and be demoed.
+Production promotion requires the previous phase's exit criteria. On 2026-12-27 the owner
+approved isolated Phase 2 development alongside the ongoing Phase 1 reliability run.
 
 | Phase | Name | Target length | Outcome |
 |---|---|---|---|
 | 1 | Foundation | 3–4 weeks | Daily, tested, scheduled batch pipeline on Postgres |
-| 2 | Lakehouse | +4 weeks | Iceberg on MinIO, multi-year backfill, H3 grid, NRT→SP revisions |
+| 2 | Lakehouse | +4 weeks | Iceberg, multi-year backfill, H3 grid, NRT→SP revisions |
 | 3 | Streaming | +4 weeks | Live hotspot stream, real-time map, alerts per province |
 | 4 | Prediction | +4–8 weeks | Point-in-time feature tables and a next-day fire-risk model |
 | 5 | Moonshot | open | Drone ground truth, public API, open-source release, write-up |
@@ -86,15 +87,24 @@ Goal: one complete, boring, reliable batch pipeline. This is the CV-ready milest
 
 Goal: history at scale, revisions handled properly, everything on one spatial grid.
 
-- [ ] ADR: why Iceberg (time travel, schema evolution, cheap storage) over more Postgres.
-- [ ] MinIO (S3-compatible) + Iceberg with a SQL catalog (PyIceberg); DuckDB reads it.
-- [ ] Bronze moves to MinIO; silver and gold become Iceberg tables. Postgres stays for
+- [x] [ADR 0004](adr/0004-iceberg-lakehouse-phase-2.md) for Iceberg evaluation.
+- [x] Local Iceberg, SQL catalog, monthly Parquet, DuckDB and as-of replay tests.
+- [~] R2 Iceberg read/write verified with the budgeted adapter and local SQLite.
+      Confirm bucket privacy and shared catalog recovery before production migration.
+- [ ] Bronze moves to object storage; silver and gold become Iceberg tables. Postgres stays for
       serving and the API.
-- [ ] Backfill FIRMS standard-processing (SP) archive for 2015 → present for Indonesia,
-      resumable by month, with progress in `backfill_log`.
-- [ ] NRT → SP reconciliation: match NRT detections to their SP replacements; keep both;
-      `is_current` flag; report of how many NRT detections changed or disappeared.
-- [ ] H3 grid: polygons (provinces, regencies, peatland) → cells at res 7; detections → cells.
+- [x] [Resumable SP import](RUNBOOK.md#import-archive-months) by month or range with `backfill_log`.
+- [x] [2015 pilot](RUNBOOK.md#2015-archive-verification): 1,110,463 SP observations
+      verified from R2 over 365 UTC dates. A full replay added zero rows.
+- [x] [2016–2019 archive](RUNBOOK.md#20162019-archive-verification): 48 monthly
+      snapshots and 1,825,225 verified rows, including NOAA-20 from April 2018.
+- [x] [2020–2022 archive](RUNBOOK.md#20202022-archive-verification): 36 monthly
+      snapshots, 581,925 verified rows, zero new rows on replay.
+- [~] Backfill FIRMS SP for 2015 → present. Years from 2023 onward and the
+      national boundary filter are pending.
+- [~] NRT → SP reconciliation: exact keys keep both versions and prefer SP via `is_current`.
+      Shifted matches and a report of changed or disappeared NRT detections remain open.
+- [~] H3 resolution 7 for detection points done. Polygon coverage still pending.
 - [ ] Peatland layer (licence permitting) joined to cells.
 - [ ] `fct_cell_day` — one row per H3 cell per day: hotspots, max FRP, peat share,
       admin area.

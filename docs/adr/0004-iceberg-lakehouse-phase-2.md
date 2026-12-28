@@ -1,6 +1,6 @@
-# ADR 0004 — Iceberg on MinIO for history (Phase 2)
+# ADR 0004 — Iceberg for history (Phase 2)
 
-- Status: proposed
+- Status: accepted for local evaluation, 2026-12-27
 - Date: 2026-12-17
 
 ## Context
@@ -8,9 +8,11 @@ Phase 2 backfills 10+ years of FIRMS archive and keeps every NRT and SP version 
 forecast run. We need cheap storage, "as of date X" queries and safe schema changes.
 
 ## Decision
-Apache Iceberg tables on MinIO (S3-compatible), catalog via PyIceberg's SQL catalog backed by
-Postgres. Query with DuckDB (and Spark only if DuckDB proves too slow — write a new ADR first).
-Postgres remains the serving database.
+Use Iceberg v2 with monthly Parquet partitions. PyIceberg resolves snapshots and passes
+Arrow batches to DuckDB. A single writer uses a local SQLite SQL catalog and a file lock.
+This lets the Phase 1 VPS continue serving Postgres without a new service or volume.
+Evaluate a private S3-compatible bucket (Cloudflare R2) and a durable shared catalog before
+moving data off the development machine. Defer MinIO on the memory-constrained VPS.
 
 ## Alternatives considered
 - **Keep everything in Postgres:** works at this size, but no time travel, and storage/backups
@@ -21,5 +23,9 @@ Postgres remains the serving database.
 - **Plain Parquet folders:** no transactions, no snapshot history.
 
 ## Consequences
-- New moving parts (MinIO, catalog). Document setup in RUNBOOK.
+- Keep every snapshot during the pilot. Snapshot summaries store each committed batch's
+  product and file hashes atomically with its observations. Expiring snapshots or changing
+  branches requires a durable replacement dedup index first. Store catalog and data together.
+- Reject the entire incoming batch on a contract error. The original bronze and sidecars
+  remain available for investigation without writing quarantine rows to production.
 - "As-of" queries become possible for reproducing old dashboards and leak-free training sets.

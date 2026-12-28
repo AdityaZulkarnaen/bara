@@ -14,7 +14,7 @@ writing (December 2026).
 | Endpoint | `https://firms.modaps.eosdis.nasa.gov/api/area/csv/{MAP_KEY}/{SOURCE}/{west,south,east,north}/{DAY_RANGE}[/{YYYY-MM-DD}]` |
 | Auth | Free `MAP_KEY`, requested with an **email address only** at `https://firms.modaps.eosdis.nasa.gov/api/map_key/` ("Get MAP_KEY"); the key arrives by email. No Earthdata login needed. One key per email; resend/delete via the `/download` login |
 | Format | CSV |
-| Day range | 1–10 days per request |
+| Day range | Use 1–5 days per request. A 10-day MODIS_SP area request for 2015-02-01 returned HTTP 400 on 2026-12-27. |
 | Rate limit | **5,000 transactions per 10-minute interval** per key (checked 2026-12-17). Large requests (e.g. 7 days) count as several transactions. Status: `GET /mapserver/mapkey_status/?MAP_KEY={key}` → JSON `transaction_limit`, `current_transactions`, `transaction_interval` |
 | Other endpoints | `/api/data_availability/` (which dates exist per source), `/api/missing_data/` (dates with missing satellite data), `/api/countries`, `/api/country/...` |
 | Licence | NASA open data policy; credit "NASA FIRMS" |
@@ -25,7 +25,7 @@ writing (December 2026).
 |---|---|
 | `VIIRS_SNPP_NRT`, `VIIRS_NOAA20_NRT`, `VIIRS_NOAA21_NRT` | Near-real-time, 375 m — main signal |
 | `MODIS_NRT` | Near-real-time, 1 km — longer history, coarser |
-| `VIIRS_SNPP_SP`, `VIIRS_NOAA20_SP`, `MODIS_SP` | Standard processing (archive) — replaces NRT later; Phase 2 backfill |
+| `VIIRS_SNPP_SP`, `VIIRS_NOAA20_SP`, `VIIRS_NOAA21_SP`, `MODIS_SP` | Standard processing (archive) — consult data availability for each product |
 
 **Indonesia bounding box:** `94.7,-11.2,141.1,6.3` (west, south, east, north). Filter to the
 national boundary after load — the box also covers parts of Malaysia, Brunei, Timor-Leste,
@@ -35,6 +35,12 @@ Papua New Guinea and the Philippines.
 satellite, instrument, confidence, version, bright_ti5, frp, daynight`
 **Columns (MODIS):** `latitude, longitude, brightness, scan, track, acq_date, acq_time,
 satellite, instrument, confidence, version, bright_t31, frp, daynight`
+
+Both SP samples from the NASA FIRMS area API for 2015-01-01 (MODIS and S-NPP)
+also contain `type`. The original CSVs are in `tests/fixtures/firms/`.
+The NOAA-20 and NOAA-21 archive fixtures are full 2023-03-31 UTC responses from
+the NASA FIRMS area API for the same bounding box. Their satellite codes are
+`N20` and `N21`. NOAA-21 SP coverage begins on 2023-03-01 per the availability feed.
 
 **Quirks**
 - `acq_time` is `HHMM` in UTC, often without a leading zero (`515` = 05:15). Parse carefully.

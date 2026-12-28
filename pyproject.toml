@@ -17,6 +17,15 @@ dependencies = [
     "pydantic-settings>=2.6",
 ]
 
+[project.optional-dependencies]
+lakehouse = [
+    "botocore>=1.36,<2",
+    "duckdb>=1.4,<2",
+    "filelock>=3.16",
+    "h3>=4.2,<5",
+    "pyiceberg[pyarrow,sql-sqlite]>=0.10,<0.12",
+]
+
 [dependency-groups]
 dev = [
     "mypy>=1.13",
@@ -43,6 +52,7 @@ ignore = []
 
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["S101", "S105", "S106", "S311"]
+"lakehouse/tests/**" = ["S101"]
 
 [tool.mypy]
 python_version = "3.12"

@@ -65,6 +65,7 @@ SATELLITES: dict[str, frozenset[str]] = {
 }
 
 FIRST_DATE = date(2000, 11, 1)
+ARCHIVE_SATELLITES = {name.removesuffix("_NRT") + "_SP": s for name, s in SATELLITES.items()}
 
 
 class _Base(BaseModel):
@@ -112,15 +113,38 @@ class ModisRecord(_Base):
     instrument: Literal["MODIS"]
 
 
+class ViirsArchiveRecord(ViirsRecord):
+    type: int = Field(ge=0, le=3)
+
+
+class ModisArchiveRecord(ModisRecord):
+    type: int = Field(ge=0, le=3)
+
+
 def validate_file(content: bytes, product: str, fetched_at: datetime) -> ContractResult:
     """Validate one FIRMS CSV. `fetched_at` bounds `acq_date` (no future dates)."""
-    result = ContractResult(contract=CONTRACT)
-    if product not in SATELLITES:
+    return _validate(content, product, fetched_at, archive=False)
+
+
+def validate_archive(content: bytes, product: str, fetched_at: datetime) -> ContractResult:
+    """Opt-in SP contract. Preserve the archive's numeric source classification."""
+    return _validate(content, product, fetched_at, archive=True)
+
+
+def _validate(
+    content: bytes, product: str, fetched_at: datetime, *, archive: bool
+) -> ContractResult:
+    result = ContractResult(contract="firms_sp_csv_v1" if archive else CONTRACT)
+    satellites = ARCHIVE_SATELLITES if archive else SATELLITES
+    if product not in satellites:
         result.file_error = f"unknown product {product!r}"
         return result
     is_modis = product.startswith("MODIS")
     expected = MODIS_COLUMNS if is_modis else VIIRS_COLUMNS
     model: type[_Base] = ModisRecord if is_modis else ViirsRecord
+    if archive:
+        expected = expected | {"type"}
+        model = ModisArchiveRecord if is_modis else ViirsArchiveRecord
 
     try:
         text = content.decode("utf-8")
@@ -129,14 +153,14 @@ def validate_file(content: bytes, product: str, fetched_at: datetime) -> Contrac
         return result
     reader = csv.DictReader(io.StringIO(text))
     header = set(reader.fieldnames or [])
-    if header != expected:
+    if header != expected or len(reader.fieldnames or []) != len(expected):
         missing = sorted(expected - header)
         extra = sorted(header - expected)
         result.file_error = f"header mismatch: missing {missing}, unexpected {extra}"
         return result
 
     latest_date = fetched_at.date() + timedelta(days=1)  # allow for timezone edges
-    allowed_satellites = SATELLITES[product]
+    allowed_satellites = satellites[product]
     for row_number, raw in enumerate(reader, start=1):
         record: dict[str, Any] = dict(raw)
         if None in record:  # more cells than header columns

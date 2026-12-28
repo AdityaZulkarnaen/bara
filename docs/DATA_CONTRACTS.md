@@ -25,6 +25,8 @@ Note: a 19-entry BMKG file with one bad entry is 5 % bad → the whole file is q
 
 **File-level**
 - Header contains exactly the expected columns for the instrument (VIIRS or MODIS), any order.
+- The isolated SP reader uses `firms_sp_csv_v1` and also requires `type` (integer 0–3).
+  The Phase 1 loader continues to accept only NRT products.
 - Content type is CSV; first line is the header even when there are no rows.
 
 **Record-level**

@@ -108,3 +108,235 @@ secrets). 3. Restart services. 4. Revoke the old key. Never commit `.env`.
 
 Nightly `pg_dump` of the serving database and the Iceberg catalog to MinIO plus one off-site
 copy. Test a restore once a month.
+
+## Local Phase 2 pilot
+
+Run from the repo root with Python 3.12. Use a separate working directory for the catalog
+and data via `--root` before the subcommand (default `data/lakehouse`). Pass only Bara FIRMS
+bronze directories with matching CSV metadata sidecars. Bound each load to a small batch.
+
+```bash
+uv run --locked --extra lakehouse python -m pytest -q lakehouse/tests
+uv run --locked --extra lakehouse python -m lakehouse load data/bronze/firms
+uv run --locked --extra lakehouse python -m lakehouse snapshots
+uv run --locked --extra lakehouse python -m lakehouse report
+```
+
+`report --as-of 2026-12-27T08:00:00Z` selects the latest commit at or before the given UTC
+instant. Substitute a timestamp from your own snapshots. This is warehouse commit time.
+For event-time analysis also restrict observations by `fetched_at` before ranking versions.
+An earlier date than the first snapshot fails explicitly.
+
+Treat the pilot directory as single-writer state. Keep the SQLite catalog, metadata and
+Parquet together at the original absolute path. Pause writers before backup. Never expire
+snapshots during the pilot (ADR 0004). The `cell_day` view counts detections across the
+FIRMS bounding box including all source types. It has no Indonesian boundary or peat filter.
+The optional workflow runs the same replay tests on Linux without credentials.
+
+### Import archive months
+
+Set `FIRMS_MAP_KEY` in the ignored `.env` and use a separate root for the monthly archive.
+Avoid mixing overlapping daily samples with multi-day files. They have different file hashes.
+
+```bash
+uv run --locked --extra lakehouse python -m lakehouse --root data/lakehouse-archive backfill 2015-01
+uv run --locked --extra lakehouse python -m lakehouse --root data/lakehouse-archive report
+```
+
+Use an inclusive range for longer runs, for example:
+
+```bash
+uv run --locked --extra lakehouse python -m lakehouse --root data/lakehouse-archive backfill 2016-01 --through 2019-12
+```
+
+Each run checks NASA FIRMS availability once and selects products covering each whole UTC
+month. This adds NOAA-20 starting in April 2018. The same rate limiter covers the range.
+If interrupted, repeat the command to reuse validated downloads. No R2 access is required.
+It requests up to five days at a time through the shared rate-limited client. The daily
+report includes all SP source classes. Product availability does not guarantee every
+satellite pass was observed.
+
+After interruption, repeat the same command. A validated window in
+`data/lakehouse-archive/backfill.sqlite` (`backfill_log`) is `ready` until the product's
+month is appended, then `committed`. Missing checkpoints are fetched again. If Iceberg
+committed before a crash, the replay checks snapshot hashes. Retain the bronze directory
+and ledger with the catalog. For damaged cached files, restore the original backup before
+retrying. An invalid new response stays in bronze without a checkpoint.
+
+Local verification on 2026-12-27 used 14 windows for January 2015. MODIS contributed 966
+rows and VIIRS S-NPP 4,397. DuckDB returned 3,568 cell-day groups across 31 UTC dates.
+Replaying the month added zero rows and left the two snapshots unchanged.
+
+### R2 Standard safeguards
+
+The local pilot stays offline. For future R2 reads and writes, use only
+`lakehouse.r2.R2(Settings())` and its single-object `get` and `put` methods.
+Direct PyIceberg S3 access, another checkout, a VPS, dashboard activity and third-party
+clients bypass this ledger. Use a private Standard bucket, no lifecycle transitions to
+Infrequent Access, and one checkout as the sole R2 client. Keep credentials out of Git.
+
+The client stops at 800,000 Class A operations, 8,000,000 Class B operations or
+8,000,000,000 bytes. These are 80% of the [Standard allowances](https://developers.cloudflare.com/r2/pricing/).
+Storage uses a conservative byte ceiling instead of averaging daily peaks. The allowance
+is shared across the account. This application control cannot guarantee a zero invoice.
+
+Copy the four R2 settings from `.env.example` into `.env`. Use the account S3 endpoint
+without a trailing slash and a bucket-scoped key. Both commands below are offline.
+
+```bash
+uv run --locked --extra lakehouse python -m lakehouse.r2 status
+uv run --locked --extra lakehouse python -m lakehouse.r2 init --until <UTC-period-end> --class-a <A> --class-b <B> --storage-bytes <bytes>
+```
+
+Replace placeholders with the actual billing end (ISO 8601 with UTC offset), upper
+bounds for account-wide operations already used in this period, and the highest
+account-wide stored byte count so far this period, including retained objects.
+Include any allowance needed for reporting delays or other users. If unsure, leave
+access blocked. Never assume zero or use an estimated calendar reset date.
+
+The ledger at `data/r2-budget.sqlite` reserves operations and full upload sizes before
+transmission, including failed attempts. No automatic refunds or resets. Keep this file
+intact. An expired period requires a fresh verified baseline. Missing state blocks access.
+If other clients start using R2, stop Bara until usage can be reconciled.
+
+### Iceberg on R2
+
+Use the same checkout as the budget ledger. Check status first. The publisher reads
+the local backfill log and verifies the selected products, contiguous UTC windows,
+sidecars and CSV checksums for the whole range before opening R2. The first run below
+checks the range offline. Adding `--r2` publishes one Iceberg batch per month.
+
+```bash
+uv run --locked --extra lakehouse python -m lakehouse.r2 status
+uv run --locked --extra lakehouse python -m lakehouse.publish --start 2015-01 --end 2015-12 --products MODIS_SP VIIRS_SNPP_SP
+uv run --locked --extra lakehouse python -m lakehouse.publish --start 2015-01 --end 2015-12 --products MODIS_SP VIIRS_SNPP_SP --r2 --verify
+uv run --locked --extra lakehouse python -m lakehouse --r2 snapshots
+uv run --locked --extra lakehouse python -m lakehouse --r2 report
+```
+
+Both endpoints are inclusive. Split the range when the set of available products
+changes. If interrupted, repeat the command. The expected count includes files from
+earlier runs. Only new hashes contribute to the added count. Avoid using a recursive
+`load` on the archive directory, which can also contain failed responses.
+
+`--verify` adds one readback scan of the selected product and month range. For each
+nonempty source file, it compares the SHA-256 identifier and requires the exact set
+of original row numbers 1 through N, each seen once. Additional files in this range
+fail verification. Empty windows are covered by the local log. This scan consumes
+Class B operations. Keep verification ranges bounded to fit local disk and memory.
+
+The flag selects a single local SQL catalog at `data/lakehouse-r2/<bucket>/catalog.sqlite`.
+Keep it backed up alongside the budget ledger while the writer is stopped. Never open the
+same bucket from a different checkout or recreate a lost catalog. The catalog tracks the
+current Iceberg metadata pointer. Bronze and backfill checkpoints stay local.
+
+Under `warehouse/silver/firms_observations/`, Iceberg metadata, manifests and Parquet
+are immutable R2 Standard objects. The adapter buffers each object in memory and uses
+the budgeted client for all transfers. Reopening and reading consumes Class B operations.
+Replaying committed hashes skips new writes. A failed commit can leave unreferenced
+objects, which still count against storage. Never delete them automatically or refund
+their budget. Check the ledger and restore access before retrying. Snapshot expiration,
+deletion and unattended archive downloads to R2 are disabled for this pilot.
+
+On 2026-12-27 the January 2015 archive produced one R2 snapshot with 5,363 observations.
+Reopening the catalog and querying the remote objects yielded 3,568 cell-day groups over
+31 dates. Replay added zero rows. The local ledger recorded 5 writes, 8 reads and
+187,957 uploaded bytes for the import, replay and verification combined.
+
+### 2015 archive verification
+
+On 2026-12-27, the full-year run verified 1,110,463 NASA FIRMS observations across
+365 UTC dates. The 158 committed CSVs used 87,215,977 bytes locally. The results
+cover the entire requested bounding box and all source classes. They include
+observations outside Indonesia and multiple observations of the same event.
+
+| 2015 | MODIS SP | VIIRS S-NPP SP | Total |
+|---|---:|---:|---:|
+| Jan | 966 | 4,397 | 5,363 |
+| Feb | 1,884 | 9,606 | 11,490 |
+| Mar | 2,741 | 13,102 | 15,843 |
+| Apr | 2,179 | 8,807 | 10,986 |
+| May | 2,348 | 9,446 | 11,794 |
+| Jun | 3,608 | 15,377 | 18,985 |
+| Jul | 11,387 | 47,855 | 59,242 |
+| Aug | 27,301 | 124,168 | 151,469 |
+| Sep | 65,531 | 302,058 | 367,589 |
+| Oct | 59,213 | 329,014 | 388,227 |
+| Nov | 8,538 | 42,603 | 51,141 |
+| Dec | 3,504 | 14,830 | 18,334 |
+| **Year** | **189,200** | **921,263** | **1,110,463** |
+
+The local R2 ledger measured the following increments, excluding the earlier
+connectivity check. The first half was verified before the full-year verification.
+
+| Operation | Class A | Class B | Bytes reserved |
+|---|---:|---:|---:|
+| January pilot | 5 | 8 | 187,957 |
+| Publish February–June, verify January–June | 20 | 34 | 2,100,401 |
+| Publish July–December, verify all 12 months | 24 | 50 | 26,777,057 |
+| Replay all 12 months, zero new rows | 0 | 1 | 0 |
+| **Total** | **49** | **93** | **29,065,415** |
+
+The uploaded Iceberg objects used 0.36% of the 8 GB application ceiling. Raw CSVs
+and the SQLite catalog remain local. September and October contributed 68% of rows.
+Use actual monthly volumes for the next batches, especially as more satellites
+become available. The ledger measures client reservations, not the account invoice.
+
+### 2016–2019 archive verification
+
+On 2026-12-27 the local archive added 770 validated NASA FIRMS CSVs
+(144,446,052 bytes). Iceberg readback matched every source file and row identity.
+All 1,461 UTC dates had observations, including 2016-02-29. This measures date
+coverage, without establishing completeness of every satellite pass.
+
+| Year | MODIS | VIIRS S-NPP | VIIRS NOAA-20 | Total | UTC dates |
+|---|---:|---:|---:|---:|---:|
+| 2016 | 32,020 | 152,241 | unavailable | 184,261 | 366 |
+| 2017 | 22,101 | 107,458 | unavailable | 129,559 | 365 |
+| 2018 | 44,555 | 218,200 | 204,684 | 467,439 | 365 |
+| 2019 | 98,749 | 471,884 | 473,333 | 1,043,966 | 365 |
+
+Use the publication command above with `--r2 --verify` for each range below.
+For the first three ranges use `--products MODIS_SP VIIRS_SNPP_SP`. Add
+`VIIRS_NOAA20_SP` from 2018-04 onward. A change in product coverage affects
+cross-year comparisons. Counts include all thermal source classes in the bounding
+box and can include multiple observations of the same location.
+
+| Inclusive range | Class A | Class B | Bytes reserved |
+|---|---:|---:|---:|
+| 2016-01 to 2016-12 | 48 | 74 | 5,890,730 |
+| 2017-01 to 2017-12 | 48 | 74 | 4,686,757 |
+| 2018-01 to 2018-03 | 12 | 20 | 833,374 |
+| 2018-04 to 2018-12 | 36 | 56 | 13,677,389 |
+| 2019-01 to 2019-06 | 24 | 38 | 3,662,895 |
+| 2019-07 to 2019-12 | 24 | 38 | 25,327,234 |
+| Replay 48 months in one catalog session | 0 | 1 | 0 |
+| **Total** | **192** | **301** | **54,078,379** |
+
+Replay added zero rows. The archive remained at 60 snapshots with 2,935,688
+observations for 2015–2019. All operation counts are local R2 ledger deltas.
+
+### 2020–2022 archive verification
+
+On 2026-12-28 the backfill added 711 validated NASA FIRMS CSVs (46,110,574 bytes
+locally). R2 readback matched the row identities of all 581,925 observations.
+Each year used 79 windows per product. All 1,096 UTC dates had observations.
+
+| Year | MODIS | VIIRS S-NPP | VIIRS NOAA-20 | Total | UTC dates |
+|---|---:|---:|---:|---:|---:|
+| 2020 | 20,838 | 110,675 | 112,213 | 243,726 | 366 |
+| 2021 | 17,744 | 81,528 | 84,785 | 184,057 | 365 |
+| 2022 | 13,732 | 66,516 | 73,894 | 154,142 | 365 |
+
+Run `backfill 2020-01 --through 2022-12` with the archive root. Publish and verify
+each calendar year with `--products MODIS_SP VIIRS_SNPP_SP VIIRS_NOAA20_SP`.
+
+| Batch | Class A | Class B | Bytes reserved |
+|---|---:|---:|---:|
+| 2020 | 48 | 74 | 9,047,547 |
+| 2021 | 48 | 74 | 7,626,595 |
+| 2022 | 48 | 74 | 7,170,849 |
+| Replay all 36 months | 0 | 1 | 0 |
+| **Total** | **144** | **223** | **23,844,991** |
+
+Replay left the archive at 96 snapshots and 3,517,613 observations for 2015–2022.
