@@ -41,9 +41,17 @@ def test_typed_values_and_original_acq_time() -> None:
     assert row["latitude"] == -2.5 and row["confidence"] == "n"
 
 
-@pytest.mark.parametrize(("product", "count"), [("MODIS_SP", 15), ("VIIRS_SNPP_SP", 57)])
-def test_archive_is_opt_in(fixtures_dir: Path, product: str, count: int) -> None:
-    data = (fixtures_dir / "firms" / f"{product}_2015-01-01.csv").read_bytes()
+@pytest.mark.parametrize(
+    ("product", "day", "count"),
+    [
+        ("MODIS_SP", "2015-01-01", 15),
+        ("VIIRS_SNPP_SP", "2015-01-01", 57),
+        ("VIIRS_NOAA20_SP", "2023-03-31", 71),
+        ("VIIRS_NOAA21_SP", "2023-03-31", 62),
+    ],
+)
+def test_archive_is_opt_in(fixtures_dir: Path, product: str, day: str, count: int) -> None:
+    data = (fixtures_dir / "firms" / f"{product}_{day}.csv").read_bytes()
     result = firms.validate_archive(data, product, FETCHED)
     assert result.contract == "firms_sp_csv_v1"
     assert len(result.rows) == count and not result.rejected

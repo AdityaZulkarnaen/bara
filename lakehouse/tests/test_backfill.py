@@ -20,7 +20,9 @@ MONTH = date(2015, 1, 1)
 def test_availability_respects_product_ranges() -> None:
     content = (FIXTURES / "data_availability.csv").read_bytes()
     assert available(content, MONTH) == ["MODIS_SP", "VIIRS_SNPP_SP"]
-    assert len(available(content, date(2023, 3, 1))) == 4
+    february = set(available(content, date(2023, 2, 1)))
+    assert february == {"MODIS_SP", "VIIRS_SNPP_SP", "VIIRS_NOAA20_SP"}
+    assert set(available(content, date(2023, 3, 1))) == february | {"VIIRS_NOAA21_SP"}
     assert available(content, date(2026, 10, 1)) == ["MODIS_SP"]
     with pytest.raises(ValueError, match="No complete"):
         available(content, date(2026, 11, 1))

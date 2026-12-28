@@ -36,7 +36,7 @@ def bronze(root: Path, name: str, content: bytes | None = None) -> Path:
 
 def test_reopen_replay_and_time_travel(tmp_path: Path) -> None:
     nrt = [bronze(tmp_path, f.stem) for f in FIXTURES.glob("*_NRT_*.csv")]
-    sp = [bronze(tmp_path, f.stem) for f in FIXTURES.glob("*_SP_*.csv")]
+    sp = [bronze(tmp_path, f.stem) for f in FIXTURES.glob("*_SP_2015-01-01.csv")]
     with warehouse(tmp_path) as table:
         assert append(table, nrt + nrt) == 608
         timestamp = datetime.fromtimestamp(table.current_snapshot().timestamp_ms / 1000, UTC)

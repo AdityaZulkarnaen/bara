@@ -38,6 +38,9 @@ satellite, instrument, confidence, version, bright_t31, frp, daynight`
 
 Both SP samples from the NASA FIRMS area API for 2015-01-01 (MODIS and S-NPP)
 also contain `type`. The original CSVs are in `tests/fixtures/firms/`.
+The NOAA-20 and NOAA-21 archive fixtures are full 2023-03-31 UTC responses from
+the NASA FIRMS area API for the same bounding box. Their satellite codes are
+`N20` and `N21`. NOAA-21 SP coverage begins on 2023-03-01 per the availability feed.
 
 **Quirks**
 - `acq_time` is `HHMM` in UTC, often without a leading zero (`515` = 05:15). Parse carefully.
