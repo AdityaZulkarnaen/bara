@@ -315,3 +315,28 @@ box and can include multiple observations of the same location.
 
 Replay added zero rows. The archive remained at 60 snapshots with 2,935,688
 observations for 2015–2019. All operation counts are local R2 ledger deltas.
+
+### 2020–2022 archive verification
+
+On 2026-12-28 the backfill added 711 validated NASA FIRMS CSVs (46,110,574 bytes
+locally). R2 readback matched the row identities of all 581,925 observations.
+Each year used 79 windows per product. All 1,096 UTC dates had observations.
+
+| Year | MODIS | VIIRS S-NPP | VIIRS NOAA-20 | Total | UTC dates |
+|---|---:|---:|---:|---:|---:|
+| 2020 | 20,838 | 110,675 | 112,213 | 243,726 | 366 |
+| 2021 | 17,744 | 81,528 | 84,785 | 184,057 | 365 |
+| 2022 | 13,732 | 66,516 | 73,894 | 154,142 | 365 |
+
+Run `backfill 2020-01 --through 2022-12` with the archive root. Publish and verify
+each calendar year with `--products MODIS_SP VIIRS_SNPP_SP VIIRS_NOAA20_SP`.
+
+| Batch | Class A | Class B | Bytes reserved |
+|---|---:|---:|---:|
+| 2020 | 48 | 74 | 9,047,547 |
+| 2021 | 48 | 74 | 7,626,595 |
+| 2022 | 48 | 74 | 7,170,849 |
+| Replay all 36 months | 0 | 1 | 0 |
+| **Total** | **144** | **223** | **23,844,991** |
+
+Replay left the archive at 96 snapshots and 3,517,613 observations for 2015–2022.
